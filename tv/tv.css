@@ -53,6 +53,8 @@ footer.nota { padding: 24px 60px 40px; }
 .locandine button:focus .locandina { outline: 6px solid var(--luce); outline-offset: 3px; }
 .locandine small { font-size: 22px; }
 
+.dove { font-size: 22px; margin: 12px 0 6px; }
+.dove img { width: 44px; height: 44px; margin: 0 8px 6px 0; border-radius: 9px; }
 .persone { padding: 6px 54px; }
 .persona { margin: 6px; max-width: 460px; min-height: 90px; padding: 8px 20px 8px 8px; }
 .persona img { width: 64px; height: 76px; margin-right: 12px; }

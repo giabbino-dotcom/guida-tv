@@ -142,6 +142,22 @@ export function idFornitori(lista, servizio) {
   return lista.filter((p) => voci.includes(nomeBase(p.provider_name))).map((p) => p.provider_id);
 }
 
+/** Dove si vede un titolo in Italia: abbonamenti e servizi gratuiti, altrimenti noleggio o acquisto. */
+export function piattaforme(it = {}) {
+  const trovate = new Map();
+  const canali = new Map();
+  for (const p of [...(it.flatrate ?? []), ...(it.free ?? []), ...(it.ads ?? [])]) {
+    const base = nomeBase(p.provider_name);
+    const nota = Object.values(SERVIZI).find((s) => s.voci.includes(base));
+    const nome = nota?.nome ?? p.provider_name;
+    const dove = /\bchannel\b/i.test(p.provider_name) ? canali : trovate;
+    if (!dove.has(nome)) dove.set(nome, { nome, logo: img(p.logo_path, 'w92'), nota: Boolean(nota) });
+  }
+  // I canali aggiuntivi ("... Amazon Channel") contano solo se il titolo non è altrove.
+  const elenco = [...(trovate.size ? trovate : canali).values()].sort((a, b) => b.nota - a.nota);
+  return { servizi: elenco.map(({ nome, logo }) => ({ nome, logo })), noleggio: Boolean(it.rent?.length || it.buy?.length) };
+}
+
 const TMDB_IMG = 'https://image.tmdb.org/t/p/';
 export const img = (path, taglia) => (path ? `${TMDB_IMG}${taglia}${path}` : null);
 

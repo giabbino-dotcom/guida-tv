@@ -1,6 +1,6 @@
 // Raccolta dei dati dalle fonti: la usano sia il server sia l'app per TV.
 import { CANALI } from './canali.js';
-import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, img, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaTitolo, PERCORSO_NOW, programmiSkySport, scartoFuso, SERVIZI } from './lib.js';
+import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, img, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaTitolo, PERCORSO_NOW, piattaforme, programmiSkySport, scartoFuso, SERVIZI } from './lib.js';
 
 const MIN = 60_000;
 const ORA = 60 * MIN;
@@ -151,12 +151,16 @@ function scelta(valore, ammessi, nome) {
   return valore;
 }
 
-async function disponibile(tipo, id, ids) {
+async function offerte(tipo, id) {
   const w = await tmdb(`/${tipo}/${id}/watch/providers`).catch((e) => {
     if (e.stato === 404) return {};
     throw e;
   });
-  const it = w.results?.IT ?? {};
+  return w.results?.IT ?? {};
+}
+
+async function disponibile(tipo, id, ids) {
+  const it = await offerte(tipo, id);
   return [...(it.flatrate ?? []), ...(it.ads ?? [])].some((p) => ids.includes(p.provider_id));
 }
 
@@ -172,7 +176,7 @@ async function soloDisponibili(titoli, tipo, ids) {
 async function persone(nome) {
   if (nome.length < 2) return [];
   const { results } = await tmdb('/search/person', { query: nome }, ORA);
-  return results.filter((p) => p.known_for_department === 'Acting').slice(0, 6).map((p) => ({
+  return results.filter((p) => p.known_for_department === 'Acting' && p.profile_path).slice(0, 6).map((p) => ({
     id: p.id, nome: p.name, foto: img(p.profile_path, 'w185'),
     noti: (p.known_for ?? []).map((t) => t.title ?? t.name).filter(Boolean).slice(0, 2),
   }));
@@ -201,17 +205,21 @@ async function catalogo(q) {
   const tipo = scelta(q.get('tipo'), ['movie', 'tv'], 'tipo');
   const pagina = Math.min(500, Math.max(1, Number.parseInt(q.get('pagina') ?? '1', 10) || 1));
   const cerca = (q.get('cerca') ?? '').trim().slice(0, 100);
-  const ids = await fornitori(tipo, servizio);
 
   if (cerca) {
-    // La ricerca TMDB non filtra per servizio: si controlla la disponibilità di ogni risultato.
+    // La ricerca vale per tutte le piattaforme: di ogni risultato si legge dove è disponibile.
     const d = await tmdb(`/search/${tipo}`, { query: cerca, page: String(pagina) }, ORA);
+    const titoli = await Promise.all(d.results.map(async (t) => ({
+      ...normalizzaTitolo(t, tipo), dove: piattaforme(await offerte(tipo, t.id)),
+    })));
+    const peso = (t) => (t.dove.servizi.length ? 2 : Number(t.dove.noleggio));
     return {
-      titoli: (await soloDisponibili(d.results, tipo, ids)).map((t) => normalizzaTitolo(t, tipo)),
+      titoli: titoli.sort((x, y) => peso(y) - peso(x)),
       totale: null, pagina, altre: pagina < Math.min(d.total_pages, 500),
     };
   }
 
+  const ids = await fornitori(tipo, servizio);
   const ordine = scelta(q.get('ordine') || 'popolari', Object.keys(ORDINI), 'ordine');
   const filtri = {
     watch_region: 'IT', with_watch_providers: ids.join('|'),

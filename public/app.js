@@ -355,7 +355,7 @@ function nuovoCatalogo() {
   const cerca = Boolean(filtri.cerca.value.trim());
   if (!cerca) mostraAttore();
   const sport = cat.tipo === 'sport';
-  for (const s of $$('select', filtri)) { s.disabled = cerca; s.hidden = sport; }
+  for (const s of $$('select', filtri)) s.hidden = cerca || sport;
   $('#persone').hidden = sport;
   $('#titoli').classList.toggle('larghe', sport);
   $('#titoli').replaceChildren();
@@ -418,11 +418,12 @@ async function altriTitoli() {
     const presenti = new Set($$('#titoli li').map((n) => n.dataset.id));
     $('#titoli').append(...d.titoli.filter((t) => !presenti.has(String(t.id))).map(locandina));
     if (d.totale != null) $('#conteggio').textContent = `${d.totale.toLocaleString('it-IT')} ${cat.tipo === 'movie' ? 'film' : 'serie TV'}`;
+    else if (cerca && $('#titoli').children.length) $('#conteggio').textContent = `Risultati per “${cerca}” su tutte le piattaforme`;
     $('#stato-catalogo').replaceChildren();
     $('#altri').hidden = !d.altre;
     if (!d.altre && !$('#titoli').children.length) {
       $('#stato-catalogo').replaceChildren(messaggio('Nessun titolo trovato', cerca
-        ? 'Nessun titolo con questo nome in abbonamento. Prova anche tra film e serie TV; se cerchi un attore, sceglilo qui sopra.'
+        ? 'Nessun titolo con questo nome. Prova anche tra film e serie TV; se cerchi un attore, sceglilo qui sopra.'
         : cat.attore ? `Nessun titolo con ${cat.attore.nome} con questi filtri. Prova tra film e serie TV o su un altro servizio.` : 'Prova ad allargare i filtri.'));
     }
   } catch (e) {
@@ -480,10 +481,17 @@ async function cercaAttore() {
     figura(p.foto), el('span', {}, el('b', {}, p.nome), el('small', {}, p.noti.length ? p.noti.join(', ') : 'Attore')))));
 }
 
+function dove({ servizi, noleggio }) {
+  if (!servizi.length) return el('span', { class: 'dove assente' }, noleggio ? 'Solo noleggio o acquisto' : 'Non disponibile');
+  return el('span', { class: 'dove' }, servizi.slice(0, 4).map((s) => s.logo && el('img', { src: s.logo, alt: '', width: 92, height: 92 })),
+    el('span', {}, servizi.map((s) => s.nome).join(', ')));
+}
+
 function locandina(t) {
   return el('li', { 'data-id': t.id }, el('button', { type: 'button', onclick: () => apriTitolo(t) },
     t.locandina ? el('img', { class: 'locandina', src: t.locandina, alt: '', loading: 'lazy', width: 342, height: 513 })
       : el('span', { class: 'locandina' }, 'Senza locandina'),
+    t.dove && dove(t.dove),
     el('b', {}, t.titolo),
     el('small', {}, [t.data && fData.format(Date.parse(t.data)), t.voto && `★ ${t.voto.toLocaleString('it-IT')}`].filter(Boolean).join(' · '))));
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaEvento, programmiSkySport } from '../lib.js';
+import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaEvento, piattaforme, programmiSkySport } from '../lib.js';
 
 const iso = (ms) => new Date(ms).toISOString();
 const ev = (id, a, b, extra = {}) => ({ eventId: id, starttime: a, endtime: b, eventTitle: 'X', channel: { id: 1 }, content: {}, ...extra });
@@ -95,4 +95,13 @@ test('Apple TV: solo abbonamento, senza noleggio e canali', () => {
   const lista = [[350, 'Apple TV'], [2, 'Apple TV Store'], [2243, 'Apple TV Amazon Channel'], [1853, 'Paramount Plus Apple TV channel']]
     .map(([provider_id, provider_name]) => ({ provider_id, provider_name }));
   assert.deepEqual(idFornitori(lista, 'apple'), [350]);
+});
+
+test('Piattaforme di un titolo: piani uniti, servizi noti per primi, noleggio a parte', () => {
+  const p = (...nomi) => nomi.map((provider_name) => ({ provider_name, logo_path: '/a.png' }));
+  const r = piattaforme({ flatrate: p('Disney Plus', 'Netflix', 'Netflix Standard with Ads', 'HBO Max Amazon Channel'), rent: p('Apple TV Store') });
+  assert.deepEqual(r.servizi.map((s) => s.nome), ['Netflix', 'Disney Plus']);
+  assert.equal(r.noleggio, true);
+  assert.deepEqual(piattaforme({ flatrate: p('MGM Plus Amazon Channel') }).servizi.map((s) => s.nome), ['MGM Plus Amazon Channel']);
+  assert.deepEqual(piattaforme(), { servizi: [], noleggio: false });
 });
