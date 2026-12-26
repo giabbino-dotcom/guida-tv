@@ -1,4 +1,4 @@
-// Crea in web/dist il sito per GitHub Pages: pagina, icone e dati di Sky e Now.
+// Crea in web/dist il sito per GitHub Pages: pagina, icone e dati di Sky.
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -24,8 +24,8 @@ for (let i = 0; i < 9; i++) {
 }
 
 try {
-  const sport = await chiama('/api/now-sport');
-  const schede = await Promise.all(sport.titoli.map((t) => chiama(`/api/now-scheda?percorso=${encodeURIComponent(t.percorso)}`).catch(() => null)));
+  const sport = await chiama('/api/sport');
+  const schede = await Promise.all(sport.titoli.filter((t) => t.percorso).map((t) => chiama(`/api/sport-scheda?percorso=${encodeURIComponent(t.percorso)}`).catch(() => null)));
   await salva('sport', sport);
   await salva('sport-schede', Object.fromEntries(schede.filter(Boolean).map((s) => [s.percorso, s])));
 } catch (e) { console.warn(`Sport on demand: ${e.message}`); }
@@ -35,11 +35,11 @@ await build({
   entryPoints: { app: join(qui, 'main.js'), stile: join(qui, '../public/stile.css') },
   outdir: dist, bundle: true, format: 'iife', target: ['safari16', 'chrome110'], minify: true, charset: 'utf8',
 });
-const csp = "default-src 'self'; connect-src 'self' https://api.themoviedb.org https://epg.discovery.indazn.com; img-src 'self' https://guidatv.sky.it https://image.tmdb.org https://image.discovery.indazn.com https://pixel.disco.nowtv.it; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'";
+const csp = "default-src 'self'; connect-src 'self' https://api.themoviedb.org https://epg.discovery.indazn.com; img-src 'self' https://guidatv.sky.it https://image.tmdb.org https://image.discovery.indazn.com https://pixel.disco.nowtv.it https://sport.sky.it; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'";
 const html = await readFile(join(qui, '../public/index.html'), 'utf8');
 await writeFile(join(dist, 'index.html'), html
   .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="robots" content="noindex">\n  <meta name="referrer" content="no-referrer">`)
-  .replaceAll('"/icona.svg"', '"icona.svg"').replace('"/now.png"', '"now.png"').replace('href="/stile.css"', 'href="stile.css"')
+  .replaceAll('"/icona.svg"', '"icona.svg"').replace('href="/stile.css"', 'href="stile.css"')
   .replace('<script type="module" src="/app.js"></script>', `<link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icona180.png">
   <meta name="apple-mobile-web-app-title" content="Guida TV">
@@ -49,5 +49,5 @@ await writeFile(join(dist, 'manifest.webmanifest'), JSON.stringify({
   background_color: '#0e1716', theme_color: '#0e1716',
   icons: [180, 512].map((n) => ({ src: `icona${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
 }));
-for (const f of ['icona.svg', 'now.png']) await cp(join(qui, '../public', f), join(dist, f));
+await cp(join(qui, '../public/icona.svg'), join(dist, 'icona.svg'));
 for (const n of [180, 512]) await cp(join(qui, `icona${n}.png`), join(dist, `icona${n}.png`));

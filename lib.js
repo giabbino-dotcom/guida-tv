@@ -122,7 +122,8 @@ export function normalizzaDazn(t) {
 }
 
 export const SERVIZI = {
-  now: { nome: 'Now', voci: ['now tv', 'now'] },
+  // Now e Sky hanno la stessa programmazione: contano come un solo servizio.
+  sky: { nome: 'Sky', voci: ['sky go', 'now tv', 'now'], logo: '/1Yvl9eP3pmktqChitnFhHJHcBtX.png' },
   netflix: { nome: 'Netflix', voci: ['netflix'] },
   prime: { nome: 'Prime Video', voci: ['amazon prime video'] },
   // "Apple TV Store" è il noleggio: resta fuori.
@@ -151,7 +152,7 @@ export function piattaforme(it = {}) {
     const nota = Object.values(SERVIZI).find((s) => s.voci.includes(base));
     const nome = nota?.nome ?? p.provider_name;
     const dove = /\bchannel\b/i.test(p.provider_name) ? canali : trovate;
-    if (!dove.has(nome)) dove.set(nome, { nome, logo: img(p.logo_path, 'w92'), nota: Boolean(nota) });
+    if (!dove.has(nome)) dove.set(nome, { nome, logo: img(nota?.logo ?? p.logo_path, 'w92'), nota: Boolean(nota) });
   }
   // I canali aggiuntivi ("... Amazon Channel") contano solo se il titolo non è altrove.
   const elenco = [...(trovate.size ? trovate : canali).values()].sort((a, b) => b.nota - a.nota);
@@ -160,6 +161,13 @@ export function piattaforme(it = {}) {
 
 const TMDB_IMG = 'https://image.tmdb.org/t/p/';
 export const img = (path, taglia) => (path ? `${TMDB_IMG}${taglia}${path}` : null);
+
+/** Vero per le produzioni italiane e per i titoli che TMDB ha in versione italiana (trama o titolo tradotto). */
+export function inItaliano(t) {
+  const titolo = t.title ?? t.name ?? '';
+  if (/\p{L}/u.test(titolo) && !/\p{Script=Latin}/u.test(titolo)) return false;
+  return t.original_language === 'it' || Boolean(t.overview) || titolo !== (t.original_title ?? t.original_name);
+}
 
 export function normalizzaTitolo(t, tipo) {
   return {
@@ -172,7 +180,7 @@ export function normalizzaTitolo(t, tipo) {
   };
 }
 
-// --- Pagine pubbliche di Now (sport on demand) ---
+// --- Pagine pubbliche di nowtv.it (sport on demand di Sky) ---
 export const PERCORSO_NOW = /^\/streaming\/[a-z0-9.%'_-]+\/[A-Za-z0-9_]+$/;
 
 const ENTITA = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };

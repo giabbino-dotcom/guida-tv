@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaEvento, piattaforme, programmiSkySport } from '../lib.js';
+import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaEvento, inItaliano, piattaforme, programmiSkySport } from '../lib.js';
 
 const iso = (ms) => new Date(ms).toISOString();
 const ev = (id, a, b, extra = {}) => ({ eventId: id, starttime: a, endtime: b, eventTitle: 'X', channel: { id: 1 }, content: {}, ...extra });
@@ -46,7 +46,7 @@ test('fornitori: esclude i canali aggiuntivi', () => {
     .map(([provider_id, provider_name]) => ({ provider_id, provider_name }));
   assert.deepEqual(idFornitori(l, 'netflix'), [8, 1796]);
   assert.deepEqual(idFornitori(l, 'prime'), [119]);
-  assert.deepEqual(idFornitori([{ provider_id: 39, provider_name: 'Now TV' }, { provider_id: 29, provider_name: 'Sky Go' }], 'now'), [39]);
+  assert.deepEqual(idFornitori([{ provider_id: 39, provider_name: 'Now TV' }, { provider_id: 29, provider_name: 'Sky Go' }], 'sky'), [39, 29]);
 });
 
 test('sport: mostra la competizione, non i numeri interni', () => {
@@ -80,7 +80,7 @@ test('DAZN: stati, canali sempre in onda ed eventi senza fine', () => {
   assert.equal(normalizzaDazn({ ...t, Type: 'Ignoto' }), null);
 });
 
-test('Now: legge solo la griglia sportiva, la mappa del sito e la scheda', () => {
+test('Sport on demand: legge solo la griglia sportiva, la mappa del sito e la scheda', () => {
   const casella = (href, nome, id = 'grid-tile') => `<a class="x" aria-label="${nome}" href="${href}" data-testid="${id}"><img class="ib-channel-logo-image" src="x" alt="Sky Arte"/><img hidden="" src="https://pixel.disco.nowtv.it/a?b=1&amp;c=2" data-testid="tile-image"/></a>`;
   const html = `${casella('/streaming/prima/R_0', 'Prima')}<div data-tracking-context="Storie di Sport">${casella('/streaming/ago/R_1_HD', 'L&#x27;Ago')}${casella('/streaming/altro/R_2', 'Altro', 'tile')}${casella('https://male.example/x', 'Male')}</div>`;
   assert.deepEqual(leggiGrigliaSport(html), [{ percorso: '/streaming/ago/R_1_HD', titolo: "L'Ago", canale: 'Sky Arte', immagine: 'https://pixel.disco.nowtv.it/a?b=1&c=2' }]);
@@ -104,4 +104,20 @@ test('Piattaforme di un titolo: piani uniti, servizi noti per primi, noleggio a 
   assert.equal(r.noleggio, true);
   assert.deepEqual(piattaforme({ flatrate: p('MGM Plus Amazon Channel') }).servizi.map((s) => s.nome), ['MGM Plus Amazon Channel']);
   assert.deepEqual(piattaforme(), { servizi: [], noleggio: false });
+});
+
+test('Now e Sky Go compaiono una volta sola, come Sky', () => {
+  const r = piattaforme({ flatrate: [{ provider_name: 'Now TV', logo_path: '/n.png' }, { provider_name: 'Sky Go', logo_path: '/s.png' }] });
+  assert.deepEqual(r.servizi.map((s) => s.nome), ['Sky']);
+  assert.ok(!r.servizi[0].logo.endsWith('/n.png'));
+});
+
+test('Solo titoli in italiano: tradotti o prodotti in Italia', () => {
+  const t = (title, original_title, original_language, overview = '') => ({ title, original_title, original_language, overview });
+  assert.equal(inItaliano(t('The Batman', 'The Batman', 'en', 'Trama')), true);
+  assert.equal(inItaliano(t('Radici', 'Radici', 'it')), true);
+  assert.equal(inItaliano({ name: 'Celtics City - Il regno del basket', original_name: 'Celtics City', original_language: 'en', overview: '' }), true);
+  assert.equal(inItaliano(t('The Buffalo Miracle', 'The Buffalo Miracle', 'en')), false);
+  assert.equal(inItaliano(t('크로스 2', '크로스 2', 'ko', 'Trama')), false);
+  assert.equal(inItaliano(t('1917', '1917', 'en', 'Trama')), true);
 });

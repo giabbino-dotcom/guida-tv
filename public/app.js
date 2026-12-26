@@ -71,12 +71,12 @@ function apri(d, ...contenuto) {
 const esterno = (href, testo, classe) => href && el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: classe }, testo);
 const figura = (src, classe) => src && el('img', { src, alt: '', class: classe, onerror: (e) => e.target.remove() });
 
-// --- Palinsesto Now ---
+// --- Palinsesto Sky ---
 const epg = {
   giorno: oggi(), modo: memoria.leggi('modo', 'griglia'), pass: '', sport: '', cerca: '', dati: null,
   scelte: memoria.leggi('canali', {}), richiesta: null,
 };
-const attivo = (c) => epg.scelte[c.id] ?? c.base;
+const attivo = (c) => epg.scelte[c.id] ?? true;
 const visibili = () => epg.dati.canali.filter((c) => attivo(c) && (!epg.pass || c.pass === epg.pass));
 const eventiDi = (c) => epg.dati.eventi[c.id] ?? [];
 const combacia = (e) => (!epg.sport || e.sport === epg.sport) && (!epg.cerca || `${e.titolo} ${e.sottotitolo ?? ''}`.toLocaleLowerCase('it').includes(epg.cerca));
@@ -188,7 +188,7 @@ function lista(canali) {
         poi && el('button', { class: 'poi', onclick: () => apriProgramma(poi, c) }, `${ora(poi.inizio)} ${poi.titolo}`)));
   });
   return voci.length ? el('ul', { class: 'lista' }, voci)
-    : messaggio('Nessun programma trovato', 'Prova con un’altra ricerca o un altro pass.');
+    : messaggio('Nessun programma trovato', 'Prova con un’altra ricerca o un altro pacchetto.');
 }
 
 function apriProgramma(e, c) {
@@ -198,7 +198,7 @@ function apriProgramma(e, c) {
     e.sottotitolo && el('p', {}, e.sottotitolo),
     el('p', { class: 'nota' }, [c.nome, `${ora(e.inizio)}–${ora(e.fine)}`, e.genere].filter(Boolean).join(' · ')),
     e.trama && el('p', {}, e.trama),
-    el('div', { class: 'azioni' }, esterno('https://www.nowtv.it/', 'Apri Now', 'principale'), esterno(e.link, 'Scheda Sky'), chiudi(d))));
+    el('div', { class: 'azioni' }, esterno('https://skygo.sky.it/', 'Apri Sky Go', 'principale'), esterno(e.link, 'Scheda Sky'), chiudi(d))));
 }
 
 function apriCanali() {
@@ -206,8 +206,8 @@ function apriCanali() {
   const d = $('#canali');
   apri(d, el('div', { class: 'interno' },
     el('h2', { id: 'canali-titolo' }, 'Canali da mostrare'),
-    el('p', { class: 'nota' }, 'Now non pubblica un elenco dei canali per pass. Quelli non confermati partono disattivati: attivali se li vedi nel tuo abbonamento.'),
-    ['Entertainment', 'Cinema', 'Sport'].map((p) => el('fieldset', {}, el('legend', {}, p),
+    el('p', { class: 'nota' }, 'Togli i canali che non hai nel tuo abbonamento.'),
+    ['Entertainment', 'Cinema', 'Sport'].map((p) => el('fieldset', {}, el('legend', {}, p === 'Entertainment' ? 'Intrattenimento' : p),
       epg.dati.canali.filter((c) => c.pass === p).map((c) => el('label', {},
         el('input', { type: 'checkbox', checked: attivo(c), onchange: (ev) => {
           epg.scelte[c.id] = ev.target.checked;
@@ -242,7 +242,7 @@ $('#apri-canali').addEventListener('click', apriCanali);
 
 // Ogni minuto sposta la lancetta senza ridisegnare, così non si perde il fuoco.
 setInterval(() => {
-  if (document.hidden || $('#vista-now').hidden || !epg.dati) return;
+  if (document.hidden || $('#vista-sky').hidden || !epg.dati) return;
   const adesso = Date.now();
   if (epg.giorno < oggi()) { epg.giorno = oggi(); caricaEpg(); return; }
   if (epg.modo === 'adesso') { if (!$('#epg').contains(document.activeElement)) disegnaEpg(); return; }
@@ -357,26 +357,27 @@ function nuovoCatalogo() {
   const sport = cat.tipo === 'sport';
   for (const s of $$('select', filtri)) s.hidden = cerca || sport;
   $('#persone').hidden = sport;
+  filtri.cerca.placeholder = sport ? 'Cerca titolo o disciplina' : 'Cerca titolo o attore';
   $('#titoli').classList.toggle('larghe', sport);
   $('#titoli').replaceChildren();
   $('#conteggio').textContent = '';
   altriTitoli();
 }
 
-/** Sport on demand di Now: elenco unico, la ricerca filtra per titolo. */
+/** Sport on demand di Sky: elenco unico, la ricerca filtra per titolo e disciplina. */
 async function titoliSport() {
   const controllo = cat.richiesta = new AbortController();
   $('#altri').hidden = true;
   $('#stato-catalogo').replaceChildren(el('p', { class: 'messaggio' }, 'Carico lo sport on demand…'));
   try {
-    const { titoli } = await chiedi('/api/now-sport', controllo.signal);
+    const { titoli } = await chiedi('/api/sport', controllo.signal);
     if (controllo !== cat.richiesta) return;
     const cerca = filtri.cerca.value.trim().toLocaleLowerCase('it');
-    const scelti = titoli.filter((t) => t.titolo.toLocaleLowerCase('it').includes(cerca));
+    const scelti = titoli.filter((t) => `${t.titolo} ${t.sport ?? ''}`.toLocaleLowerCase('it').includes(cerca));
     $('#titoli').replaceChildren(...scelti.map((t) => el('li', {}, el('button', { type: 'button', onclick: () => apriSport(t) },
       t.immagine ? el('img', { class: 'locandina', src: t.immagine, alt: '', loading: 'lazy' }) : el('span', { class: 'locandina' }, 'Senza immagine'),
-      el('b', {}, t.titolo), el('small', {}, t.canale ?? '')))));
-    $('#conteggio').textContent = `${scelti.length} titoli sportivi. Il sito Now non elenca repliche e sintesi delle partite.`;
+      el('b', {}, t.titolo), el('small', {}, t.sport ?? t.canale ?? '')))));
+    $('#conteggio').textContent = `${scelti.length} titoli sportivi. Sky non pubblica l’elenco completo: mancano repliche e sintesi delle partite.`;
     $('#stato-catalogo').replaceChildren(...(scelti.length ? [] : [messaggio('Nessun titolo trovato', 'Prova con un’altra ricerca.')]));
   } catch (e) {
     if (e.name === 'AbortError' || controllo !== cat.richiesta) return;
@@ -386,14 +387,15 @@ async function titoliSport() {
 
 async function apriSport(t) {
   const d = $('#scheda');
-  d.dataset.titolo = t.percorso;
+  const chiave = d.dataset.titolo = t.percorso ?? t.titolo;
   const mostra = (s, nota) => apri(d, figura(s.immagine ?? t.immagine, 'copertina'), el('div', { class: 'interno' },
     el('h2', { id: 'scheda-titolo' }, t.titolo), nota && el('p', { class: 'nota' }, nota), s.trama && el('p', {}, s.trama),
-    el('div', { class: 'azioni' }, esterno(`https://www.nowtv.it${t.percorso}`, 'Apri su Now', 'principale'), chiudi(d))));
+    el('div', { class: 'azioni' }, esterno('https://skygo.sky.it/', 'Apri Sky Go', 'principale'), esterno(t.articolo, 'Articolo Sky Sport'), chiudi(d))));
+  if (!t.percorso) { mostra(t, t.sport); return; }
   mostra({}, 'Carico la scheda…');
   let s = {};
-  try { s = await chiedi(`/api/now-scheda?${new URLSearchParams({ percorso: t.percorso })}`); } catch { /* resta la scheda essenziale */ }
-  if (!d.open || d.dataset.titolo !== t.percorso) return;
+  try { s = await chiedi(`/api/sport-scheda?${new URLSearchParams({ percorso: t.percorso })}`); } catch { /* resta la scheda essenziale */ }
+  if (!d.open || d.dataset.titolo !== chiave) return;
   mostra(s, [t.canale, s.puntate && `${s.puntate} ${s.puntate === 1 ? 'puntata' : 'puntate'}`].filter(Boolean).join(' · '));
 }
 
@@ -417,7 +419,8 @@ async function altriTitoli() {
     Object.assign(cat, { pagina: d.pagina, altre: d.altre, occupato: false });
     const presenti = new Set($$('#titoli li').map((n) => n.dataset.id));
     $('#titoli').append(...d.titoli.filter((t) => !presenti.has(String(t.id))).map(locandina));
-    if (d.totale != null) $('#conteggio').textContent = `${d.totale.toLocaleString('it-IT')} ${cat.tipo === 'movie' ? 'film' : 'serie TV'}`;
+    const totale = d.totale ?? (!cerca && !d.altre ? $('#titoli').children.length : null);
+    if (totale != null) $('#conteggio').textContent = `${totale.toLocaleString('it-IT')} ${cat.tipo === 'movie' ? 'film' : 'serie TV'}`;
     else if (cerca && $('#titoli').children.length) $('#conteggio').textContent = `Risultati per “${cerca}” su tutte le piattaforme`;
     $('#stato-catalogo').replaceChildren();
     $('#altri').hidden = !d.altre;
@@ -540,26 +543,26 @@ new IntersectionObserver(([v]) => { if (v.isIntersecting && !$('#altri').hidden)
 // --- Navigazione ---
 function vai() {
   const voci = $$('.testata nav a');
-  const ondemand = location.hash === '#now-ondemand';
+  const ondemand = location.hash === '#sky-ondemand';
   const scelta = voci.find((a) => a.hash === location.hash) ?? voci[0];
-  const vista = ondemand ? 'now-ondemand' : scelta.hash.slice(1);
-  $('#parti-now').hidden = scelta !== voci[0];
-  for (const a of $$('#parti-now a')) {
+  const vista = ondemand ? 'sky-ondemand' : scelta.hash.slice(1);
+  $('#parti-sky').hidden = scelta !== voci[0];
+  for (const a of $$('#parti-sky a')) {
     if (a.hash === `#${vista}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   for (const a of voci) {
     if (a === scelta) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   scelta.scrollIntoView({ block: 'nearest', inline: 'center' });
-  $('#vista-now').hidden = vista !== 'now';
+  $('#vista-sky').hidden = vista !== 'sky';
   $('#vista-dazn').hidden = vista !== 'dazn';
-  $('#vista-catalogo').hidden = vista === 'now' || vista === 'dazn';
+  $('#vista-catalogo').hidden = vista === 'sky' || vista === 'dazn';
   document.title = `${$('img', scelta).alt}${ondemand ? ' on demand' : ''} · Guida TV`;
   scrollTo(0, 0);
-  if (vista === 'now') { if (epg.dati) disegnaEpg(true); else caricaEpg(); } else if (vista === 'dazn') {
+  if (vista === 'sky') { if (epg.dati) disegnaEpg(true); else caricaEpg(); } else if (vista === 'dazn') {
     if (dz.eventi && Date.now() - dz.caricato < 5 * MIN) disegnaDazn(); else caricaDazn();
   } else {
-    const servizio = ondemand ? 'now' : vista;
+    const servizio = ondemand ? 'sky' : vista;
     if (cat.servizio !== servizio) filtri.reset();
     // TMDB elenca Discovery+ in Italia solo per le serie TV.
     if (cat.servizio !== servizio && servizio === 'discovery') cat.tipo = 'tv';

@@ -25,7 +25,7 @@ h1, h2, h3, p { margin: 0; }
 .testata a { --h: 1; flex: none; display: flex; align-items: center; height: calc(var(--logo) * 1.5); box-sizing: content-box; }
 .testata a img { height: calc(var(--logo) * var(--h)); width: auto; display: block; filter: brightness(0) invert(1); opacity: .62; }
 .testata a:hover img, .testata a:focus-visible img, .testata a[aria-current] img { opacity: 1; }
-.testata [href="#now"] { --h: .85; }
+.testata [href="#sky"] { --h: 1.2; }
 .testata [href="#netflix"] { --h: .95; }
 .testata [href="#prime"] { --h: 1.25; }
 .testata [href="#apple"] { --h: 1.1; }

@@ -19,7 +19,6 @@ const STATICI = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/stile.css': ['stile.css', 'text/css; charset=utf-8'],
   '/icona.svg': ['icona.svg', 'image/svg+xml'],
-  '/now.png': ['now.png', 'image/png'],
   '/tv': ['index.html', 'text/html; charset=utf-8'],
   '/tv/app.js': ['../tv/dist/app.js', 'text/javascript; charset=utf-8'],
   '/tv/stile.css': ['../tv/dist/stile.css', 'text/css; charset=utf-8'],
@@ -59,7 +58,7 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': file[1], 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Content-Security-Policy': "default-src 'self'; img-src 'self' https://guidatv.sky.it https://image.tmdb.org https://image.discovery.indazn.com https://pixel.disco.nowtv.it; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+      'Content-Security-Policy': "default-src 'self'; img-src 'self' https://guidatv.sky.it https://image.tmdb.org https://image.discovery.indazn.com https://pixel.disco.nowtv.it https://sport.sky.it; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
     });
     res.end(corpo);
   } catch (e) {

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Cataloghi streaming e palinsesto dei canali Now",
+  "description": "Cataloghi streaming e palinsesto dei canali Sky",
   "engines": {
     "node": ">=20"
   },
