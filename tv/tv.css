@@ -8,9 +8,9 @@ body { min-height: 100vh; }
 
 .testata { padding: 30px 60px 12px; }
 .testata, .testata nav, .barra, .giorni, .persone, .cast, .attivo, .interno .azioni { gap: 0; }
-.testata h1 { margin-right: 44px; }
+.testata h1 { margin-right: 30px; }
 .testata nav { padding: 6px; }
-.testata a { margin-right: 36px; }
+.testata a { margin-right: 24px; }
 .barra { padding: 4px 54px; }
 .barra > * { margin: 6px; }
 .giorni { padding: 6px; overflow: visible; }

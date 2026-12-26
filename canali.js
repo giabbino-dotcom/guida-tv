@@ -1,5 +1,5 @@
-// Canali lineari di NOW, con gli id usati dalla guida TV di Sky.
-// NOW non pubblica un elenco ufficiale dei canali per pass: `base: false` indica
+// Canali lineari di Now, con gli id usati dalla guida TV di Sky.
+// Now non pubblica un elenco ufficiale dei canali per pass: `base: false` indica
 // i canali di cui non c'è conferma. Partono nascosti e si attivano da "Canali".
 const gruppo = (pass, base, ids) => ids.map((id) => ({ id, pass, base }));
 

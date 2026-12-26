@@ -1,4 +1,4 @@
-// Versione per GitHub Pages: palinsesto e sport NOW arrivano da file preparati ogni tre ore,
+// Versione per GitHub Pages: palinsesto e sport Now arrivano da file preparati ogni tre ore,
 // DAZN e TMDB sono interrogati dal telefono. La chiave TMDB resta solo nel telefono.
 import { api, Errore, impostaChiave } from '../dati.js';
 

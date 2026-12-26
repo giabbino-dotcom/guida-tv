@@ -1,4 +1,4 @@
-// Crea in web/dist il sito per GitHub Pages: pagina, icone e dati di Sky e NOW.
+// Crea in web/dist il sito per GitHub Pages: pagina, icone e dati di Sky e Now.
 import { build } from 'esbuild';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';

@@ -98,16 +98,16 @@ const dazn = (giorno) => conCache(`dazn:${giorno}`, 5 * MIN, async () => {
   return { eventi: Tiles.map(normalizzaDazn).filter(Boolean).sort((a, b) => a.inizio - b.inizio) };
 });
 
-// --- Sport on demand di NOW (pagine pubbliche del sito) ---
+// --- Sport on demand di Now (pagine pubbliche del sito) ---
 const NOW = 'https://www.nowtv.it';
-const paginaNow = async (percorso) => (await leggi(NOW + percorso, {}, 'Il sito di NOW')).text();
+const paginaNow = async (percorso) => (await leggi(NOW + percorso, {}, 'Il sito di Now')).text();
 const schedaNow = (percorso) => conCache(`now:${percorso}`, 24 * ORA, async () => ({
   percorso, ...leggiSchedaNow(await paginaNow(percorso)), link: NOW + percorso,
 }));
 
 const sportNow = () => conCache('now:sport', 12 * ORA, async () => {
   const griglia = leggiGrigliaSport(await paginaNow('/in-streaming/entertainment/sport-storie-di-sport'));
-  if (!griglia.length) throw new Errore(502, 'fonte', 'La pagina sportiva di NOW è cambiata e non è più leggibile.');
+  if (!griglia.length) throw new Errore(502, 'fonte', 'La pagina sportiva di Now è cambiata e non è più leggibile.');
   // La mappa del sito aggiunge i programmi di Sky Sport assenti dalla griglia; se manca, basta la griglia.
   const altri = await (async () => {
     const mappe = [...(await paginaNow('/sitemap.xml')).matchAll(/(\/sitemap-content_page_entertainment_it-\d+\.xml)/g)].map((m) => m[1]);

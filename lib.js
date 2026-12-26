@@ -122,7 +122,7 @@ export function normalizzaDazn(t) {
 }
 
 export const SERVIZI = {
-  now: { nome: 'NOW', voci: ['now tv', 'now'] },
+  now: { nome: 'Now', voci: ['now tv', 'now'] },
   netflix: { nome: 'Netflix', voci: ['netflix'] },
   prime: { nome: 'Prime Video', voci: ['amazon prime video'] },
   // "Apple TV Store" è il noleggio: resta fuori.
@@ -156,7 +156,7 @@ export function normalizzaTitolo(t, tipo) {
   };
 }
 
-// --- Pagine pubbliche di NOW (sport on demand) ---
+// --- Pagine pubbliche di Now (sport on demand) ---
 export const PERCORSO_NOW = /^\/streaming\/[a-z0-9.%'_-]+\/[A-Za-z0-9_]+$/;
 
 const ENTITA = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
@@ -187,7 +187,7 @@ export function leggiGrigliaSport(html) {
     }).filter((t) => t.titolo);
 }
 
-/** Programmi di Sky Sport presenti nella mappa del sito NOW, senza le singole puntate. */
+/** Programmi di Sky Sport presenti nella mappa del sito Now, senza le singole puntate. */
 export function programmiSkySport(xml) {
   const trovati = xml.matchAll(/<loc>https:\/\/www\.nowtv\.it(\/streaming\/[^/<]+\/skysport_[^/<]+)/g);
   return [...new Set([...trovati].map((m) => m[1]))].filter((p) => PERCORSO_NOW.test(p));

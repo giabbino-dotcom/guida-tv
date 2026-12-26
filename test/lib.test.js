@@ -80,7 +80,7 @@ test('DAZN: stati, canali sempre in onda ed eventi senza fine', () => {
   assert.equal(normalizzaDazn({ ...t, Type: 'Ignoto' }), null);
 });
 
-test('NOW: legge solo la griglia sportiva, la mappa del sito e la scheda', () => {
+test('Now: legge solo la griglia sportiva, la mappa del sito e la scheda', () => {
   const casella = (href, nome, id = 'grid-tile') => `<a class="x" aria-label="${nome}" href="${href}" data-testid="${id}"><img class="ib-channel-logo-image" src="x" alt="Sky Arte"/><img hidden="" src="https://pixel.disco.nowtv.it/a?b=1&amp;c=2" data-testid="tile-image"/></a>`;
   const html = `${casella('/streaming/prima/R_0', 'Prima')}<div data-tracking-context="Storie di Sport">${casella('/streaming/ago/R_1_HD', 'L&#x27;Ago')}${casella('/streaming/altro/R_2', 'Altro', 'tile')}${casella('https://male.example/x', 'Male')}</div>`;
   assert.deepEqual(leggiGrigliaSport(html), [{ percorso: '/streaming/ago/R_1_HD', titolo: "L'Ago", canale: 'Sky Arte', immagine: 'https://pixel.disco.nowtv.it/a?b=1&c=2' }]);

@@ -71,7 +71,7 @@ function apri(d, ...contenuto) {
 const esterno = (href, testo, classe) => href && el('a', { href, target: '_blank', rel: 'noopener noreferrer', class: classe }, testo);
 const figura = (src, classe) => src && el('img', { src, alt: '', class: classe, onerror: (e) => e.target.remove() });
 
-// --- Palinsesto NOW ---
+// --- Palinsesto Now ---
 const epg = {
   giorno: oggi(), modo: memoria.leggi('modo', 'griglia'), pass: '', sport: '', cerca: '', dati: null,
   scelte: memoria.leggi('canali', {}), richiesta: null,
@@ -198,7 +198,7 @@ function apriProgramma(e, c) {
     e.sottotitolo && el('p', {}, e.sottotitolo),
     el('p', { class: 'nota' }, [c.nome, `${ora(e.inizio)}–${ora(e.fine)}`, e.genere].filter(Boolean).join(' · ')),
     e.trama && el('p', {}, e.trama),
-    el('div', { class: 'azioni' }, esterno('https://www.nowtv.it/', 'Apri NOW', 'principale'), esterno(e.link, 'Scheda Sky'), chiudi(d))));
+    el('div', { class: 'azioni' }, esterno('https://www.nowtv.it/', 'Apri Now', 'principale'), esterno(e.link, 'Scheda Sky'), chiudi(d))));
 }
 
 function apriCanali() {
@@ -206,7 +206,7 @@ function apriCanali() {
   const d = $('#canali');
   apri(d, el('div', { class: 'interno' },
     el('h2', { id: 'canali-titolo' }, 'Canali da mostrare'),
-    el('p', { class: 'nota' }, 'NOW non pubblica un elenco dei canali per pass. Quelli non confermati partono disattivati: attivali se li vedi nel tuo abbonamento.'),
+    el('p', { class: 'nota' }, 'Now non pubblica un elenco dei canali per pass. Quelli non confermati partono disattivati: attivali se li vedi nel tuo abbonamento.'),
     ['Entertainment', 'Cinema', 'Sport'].map((p) => el('fieldset', {}, el('legend', {}, p),
       epg.dati.canali.filter((c) => c.pass === p).map((c) => el('label', {},
         el('input', { type: 'checkbox', checked: attivo(c), onchange: (ev) => {
@@ -364,7 +364,7 @@ function nuovoCatalogo() {
   altriTitoli();
 }
 
-/** Sport on demand di NOW: elenco unico, la ricerca filtra per titolo. */
+/** Sport on demand di Now: elenco unico, la ricerca filtra per titolo. */
 async function titoliSport() {
   const controllo = cat.richiesta = new AbortController();
   $('#altri').hidden = true;
@@ -377,7 +377,7 @@ async function titoliSport() {
     $('#titoli').replaceChildren(...scelti.map((t) => el('li', {}, el('button', { type: 'button', onclick: () => apriSport(t) },
       t.immagine ? el('img', { class: 'locandina', src: t.immagine, alt: '', loading: 'lazy' }) : el('span', { class: 'locandina' }, 'Senza immagine'),
       el('b', {}, t.titolo), el('small', {}, t.canale ?? '')))));
-    $('#conteggio').textContent = `${scelti.length} titoli sportivi. Il sito NOW non elenca repliche e sintesi delle partite.`;
+    $('#conteggio').textContent = `${scelti.length} titoli sportivi. Il sito Now non elenca repliche e sintesi delle partite.`;
     $('#stato-catalogo').replaceChildren(...(scelti.length ? [] : [messaggio('Nessun titolo trovato', 'Prova con un’altra ricerca.')]));
   } catch (e) {
     if (e.name === 'AbortError' || controllo !== cat.richiesta) return;
@@ -390,7 +390,7 @@ async function apriSport(t) {
   d.dataset.titolo = t.percorso;
   const mostra = (s, nota) => apri(d, figura(s.immagine ?? t.immagine, 'copertina'), el('div', { class: 'interno' },
     el('h2', { id: 'scheda-titolo' }, t.titolo), nota && el('p', { class: 'nota' }, nota), s.trama && el('p', {}, s.trama),
-    el('div', { class: 'azioni' }, esterno(`https://www.nowtv.it${t.percorso}`, 'Apri su NOW', 'principale'), chiudi(d))));
+    el('div', { class: 'azioni' }, esterno(`https://www.nowtv.it${t.percorso}`, 'Apri su Now', 'principale'), chiudi(d))));
   mostra({}, 'Carico la scheda…');
   let s = {};
   try { s = await chiedi(`/api/now-scheda?${new URLSearchParams({ percorso: t.percorso })}`); } catch { /* resta la scheda essenziale */ }
