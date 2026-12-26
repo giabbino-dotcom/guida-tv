@@ -1,0 +1,78 @@
+@import "../public/stile.css";
+
+/* Lettura a tre metri. Niente gap nei flex, aspect-ratio, min() o dvh: mancano su webOS 5 e 6. */
+:root { font-size: 27px; --col: 300px; --riga: 108px; --min: 9px; }
+body { min-height: 100vh; }
+:focus { outline: 5px solid var(--luce); outline-offset: 3px; }
+.nota { font-size: 22px; }
+
+.testata { padding: 30px 60px 12px; }
+.testata, .testata nav, .barra, .giorni, .persone, .cast, .attivo, .interno .azioni { gap: 0; }
+.testata h1 { margin-right: 44px; }
+.testata nav { padding: 6px; }
+.testata a { margin-right: 36px; }
+.barra { padding: 4px 54px; }
+.barra > * { margin: 6px; }
+.giorni { padding: 6px; overflow: visible; }
+.giorni button { margin-right: 8px; padding: 12px 20px; border-radius: 12px; }
+.scelte { padding: 6px; border-radius: 14px; overflow: visible; }
+.scelte button, .scelte a { padding: 10px 20px; border-radius: 10px; }
+input[type=search], select, .secondario { min-height: 64px; padding: 10px 20px; border-radius: 14px; }
+input[type=search] { flex: 0 1 380px; max-width: 380px; }
+footer.nota { padding: 24px 60px 40px; }
+.messaggio { padding: 50px 60px; }
+
+.griglia { height: calc(100vh - 370px); max-height: none; border-top: 1px solid var(--linea); border-bottom: 1px solid var(--linea); }
+.ore { height: 52px; }
+.ore span { font-size: 22px; top: 10px; }
+.ore::before { height: 51px; }
+.lancetta { top: 52px; width: 4px; }
+.marchio { font-size: 22px; padding: 10px 16px; }
+.marchio img, .riga-lista .logo img { width: 96px; height: 60px; margin-right: 14px; }
+.prog { overflow: visible; border-radius: 10px; }
+.prog > span { padding: 0 16px; }
+.prog b { font-size: 25px; }
+.prog small { font-size: 21px; }
+.prog:focus { outline-offset: -5px; background: var(--piano2); opacity: 1; }
+
+.lista { padding: 0 60px; grid-template-columns: 1fr 1fr; grid-gap: 0 60px; }
+.riga-lista { grid-template-columns: 170px 1fr; grid-gap: 20px; padding: 22px 0; }
+.riga-lista .logo, .riga-lista small, .riga-lista .poi, .evento small { font-size: 22px; }
+.riga-lista b { font-size: 28px; }
+.gruppo { padding: 30px 60px 0; }
+.evento { grid-gap: 24px; padding: 18px 0; }
+
+#conteggio { padding: 6px 60px; }
+.locandine { padding: 12px 60px; grid-template-columns: repeat(7, 1fr); grid-gap: 34px 24px; }
+.locandine li:nth-child(n+25) { content-visibility: visible; }
+/* 1920 - 120 di margini - 6 spazi da 24, diviso 7 */
+.locandina { height: 355px; }
+.locandine.larghe { grid-template-columns: repeat(5, 1fr); }
+.larghe .locandina { height: 255px; }
+.locandine button:focus { outline: none; }
+.locandine button:focus .locandina { outline: 6px solid var(--luce); outline-offset: 3px; }
+.locandine small { font-size: 22px; }
+
+.persone { padding: 6px 54px; }
+.persona { margin: 6px; max-width: 460px; min-height: 90px; padding: 8px 20px 8px 8px; }
+.persona img { width: 64px; height: 76px; margin-right: 12px; }
+.persona small { font-size: 20px; }
+.attivo b { margin: 0 20px 0 10px; }
+
+dialog { width: 1100px; max-height: 1000px; border-radius: 20px; }
+.copertina { height: 460px; }
+.interno { padding: 34px; grid-gap: 18px; }
+.interno .azioni > *, .cast > * { margin: 6px 14px 6px 0; }
+.interno .azioni a, .interno .azioni button { min-height: 66px; padding: 10px 26px; }
+.cast button { font-size: 22px; padding: 10px 16px; }
+/* I link aprirebbero siti web sopra la guida: sul TV si passa all'app del servizio col telecomando. */
+.interno .azioni a { display: none; }
+fieldset { grid-template-columns: 1fr 1fr 1fr; grid-gap: 0 20px; }
+fieldset label { min-height: 58px; }
+fieldset input { margin-right: 14px; }
+input[type=checkbox] { width: 28px; height: 28px; }
+
+#elenco-tv { width: 620px; max-height: 900px; padding: 30px; }
+#elenco-tv h2 { margin: 0 0 16px 14px; }
+#elenco-tv button { display: block; width: 100%; margin: 6px 0; padding: 14px 20px; border: 0; border-radius: 12px; background: none; text-align: left; }
+#elenco-tv button[aria-pressed=true] { background: var(--piano2); font-weight: 600; }

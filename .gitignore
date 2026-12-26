@@ -1,0 +1,9 @@
+.env
+.DS_Store
+node_modules
+*.ipk
+._*
+web/dist
+tv/dist
+.claude
+package-lock.json

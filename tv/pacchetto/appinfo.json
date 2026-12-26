@@ -1,0 +1,14 @@
+{
+  "id": "com.guidatv.casa",
+  "version": "1.1.0",
+  "vendor": "Uso personale",
+  "type": "web",
+  "main": "index.html",
+  "title": "Guida TV",
+  "icon": "icona80.png",
+  "largeIcon": "icona130.png",
+  "bgColor": "#0e1716",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "requiredACG": []
+}

@@ -1,0 +1,291 @@
+// Raccolta dei dati dalle fonti: la usano sia il server sia l'app per TV.
+import { CANALI } from './canali.js';
+import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, img, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaTitolo, PERCORSO_NOW, programmiSkySport, scartoFuso, SERVIZI } from './lib.js';
+
+const MIN = 60_000;
+const ORA = 60 * MIN;
+
+let leggiChiave = () => '';
+/** Il server legge la chiave TMDB da .env, l'app TV la porta nel pacchetto. */
+export const impostaChiave = (f) => { leggiChiave = f; };
+
+export class Errore extends Error {
+  constructor(stato, codice, messaggio) { super(messaggio); this.stato = stato; this.codice = codice; }
+}
+
+// --- Cache in memoria: evita di interrogare le fonti a ogni clic ---
+const cache = new Map();
+function conCache(chiave, durata, carica) {
+  const voce = cache.get(chiave);
+  if (voce && voce.scade > Date.now()) return voce.valore;
+  const valore = carica();
+  cache.delete(chiave);
+  cache.set(chiave, { valore, scade: Date.now() + durata });
+  valore.catch(() => { if (cache.get(chiave)?.valore === valore) cache.delete(chiave); });
+  if (cache.size > 3000) cache.delete(cache.keys().next().value);
+  return valore;
+}
+
+async function leggi(url, opzioni, fonte) {
+  let r;
+  try {
+    r = await fetch(url, { ...opzioni, signal: AbortSignal.timeout(20_000) });
+  } catch {
+    throw new Errore(502, 'fonte', `${fonte} non risponde. Controlla la connessione e riprova.`);
+  }
+  if (r.status === 401) throw new Errore(401, 'chiave', `${fonte} ha rifiutato la chiave API.`);
+  if (r.status === 404) throw new Errore(404, 'assente', 'Titolo non trovato.');
+  if (!r.ok) throw new Errore(502, 'fonte', `${fonte} ha risposto con un errore (${r.status}).`);
+  return r;
+}
+
+async function leggiJson(url, opzioni = {}, fonte) {
+  const r = await leggi(url, opzioni, fonte);
+  try { return await r.json(); } catch { throw new Errore(502, 'fonte', `${fonte} ha inviato dati non leggibili.`); }
+}
+
+// --- Palinsesto (guida TV di Sky) ---
+const SKY_API = 'https://apid.sky.it/gtv/v1';
+
+const canali = () => conCache('canali', 12 * ORA, async () => {
+  const { channels = [] } = await leggiJson(`${SKY_API}/channels?env=DTH`, {}, 'La guida TV di Sky');
+  const perId = new Map(channels.map((c) => [c.id, c]));
+  return CANALI.filter((c) => perId.has(c.id)).map((c) => {
+    const s = perId.get(c.id);
+    const nome = s.name.replace(/\s*HD$/, '').trim();
+    return {
+      ...c, numero: s.number,
+      nome: nome === 'Sky Sport' ? `Sky Sport ${s.number}` : nome,
+      logo: s.logoDark ? `https://guidatv.sky.it${s.logoDark}` : null,
+    };
+  });
+});
+
+// La guida di Sky accetta al massimo un giorno UTC per richiesta.
+const eventiUtc = (giorno) => conCache(`sky:${giorno}`, 30 * MIN, async () => {
+  const domani = new Date(Date.parse(giorno) + 24 * ORA).toISOString().slice(0, 10);
+  const base = new URLSearchParams({
+    from: `${giorno}T00:00:00Z`, to: `${domani}T00:00:00Z`, pageSize: '999', env: 'DTH',
+    channels: (await canali()).map((c) => c.id).join(','),
+  });
+  const eventi = [];
+  for (let pagina = 0; pagina < 10; pagina++) {
+    const d = await leggiJson(`${SKY_API}/events?${base}&pageNum=${pagina}`, {}, 'La guida TV di Sky').catch((e) => {
+      // I giorni passati non sono più disponibili: tra mezzanotte e le 6 basta il giorno corrente.
+      if (Date.parse(domani) <= Date.now()) return { events: [] };
+      throw e;
+    });
+    eventi.push(...(d.events ?? []));
+    if (!d.events?.length || eventi.length >= (d.total ?? 0)) break;
+  }
+  return eventi;
+});
+
+async function palinsesto(giorno) {
+  const finestra = finestraGiorno(giorno);
+  const domani = new Date(Date.parse(giorno) + 24 * ORA).toISOString().slice(0, 10);
+  const eventi = (await Promise.all([eventiUtc(giorno), eventiUtc(domani)])).flat();
+  return { ...finestra, canali: await canali(), eventi: componiPalinsesto(eventi, finestra) };
+}
+
+// --- Calendario DAZN ---
+const dazn = (giorno) => conCache(`dazn:${giorno}`, 5 * MIN, async () => {
+  const q = new URLSearchParams({
+    country: 'it', languageCode: 'it', openBrowse: 'true', date: giorno,
+    timeZoneOffset: String(scartoFuso(istanteRoma(giorno, 12)) / MIN),
+  });
+  const { Tiles = [] } = await leggiJson(`https://epg.discovery.indazn.com/eu/v5/Epg?${q}`, {}, 'Il calendario DAZN');
+  return { eventi: Tiles.map(normalizzaDazn).filter(Boolean).sort((a, b) => a.inizio - b.inizio) };
+});
+
+// --- Sport on demand di NOW (pagine pubbliche del sito) ---
+const NOW = 'https://www.nowtv.it';
+const paginaNow = async (percorso) => (await leggi(NOW + percorso, {}, 'Il sito di NOW')).text();
+const schedaNow = (percorso) => conCache(`now:${percorso}`, 24 * ORA, async () => ({
+  percorso, ...leggiSchedaNow(await paginaNow(percorso)), link: NOW + percorso,
+}));
+
+const sportNow = () => conCache('now:sport', 12 * ORA, async () => {
+  const griglia = leggiGrigliaSport(await paginaNow('/in-streaming/entertainment/sport-storie-di-sport'));
+  if (!griglia.length) throw new Errore(502, 'fonte', 'La pagina sportiva di NOW è cambiata e non è più leggibile.');
+  // La mappa del sito aggiunge i programmi di Sky Sport assenti dalla griglia; se manca, basta la griglia.
+  const altri = await (async () => {
+    const mappe = [...(await paginaNow('/sitemap.xml')).matchAll(/(\/sitemap-content_page_entertainment_it-\d+\.xml)/g)].map((m) => m[1]);
+    const presenti = new Set(griglia.map((t) => t.percorso));
+    const percorsi = (await Promise.all(mappe.map(paginaNow))).flatMap(programmiSkySport).filter((p) => !presenti.has(p));
+    const schede = await Promise.all([...new Set(percorsi)].slice(0, 30).map((p) => schedaNow(p).catch(() => null)));
+    return schede.filter((s) => s?.titolo).map(({ percorso, titolo, immagine }) => ({ percorso, titolo, immagine, canale: 'Sky Sport' }));
+  })().catch(() => []);
+  return { titoli: [...griglia, ...altri] };
+});
+
+// --- Cataloghi (TMDB, disponibilità JustWatch) ---
+async function tmdb(percorso, parametri = {}, durata = 6 * ORA) {
+  const chiave = await leggiChiave();
+  if (!chiave) throw new Errore(401, 'chiave', 'Manca la chiave TMDB.');
+  const q = new URLSearchParams({ language: 'it-IT', ...parametri });
+  return conCache(`tmdb:${chiave}:${percorso}?${q}`, durata, () => {
+    const token = chiave.startsWith('eyJ');
+    if (!token) q.set('api_key', chiave);
+    return leggiJson(`https://api.themoviedb.org/3${percorso}?${q}`,
+      token ? { headers: { Authorization: `Bearer ${chiave}` } } : {}, 'TMDB');
+  });
+}
+
+async function fornitori(tipo, servizio) {
+  const { results } = await tmdb(`/watch/providers/${tipo}`, { watch_region: 'IT' }, 24 * ORA);
+  const ids = idFornitori(results, servizio);
+  if (!ids.length) throw new Errore(404, 'servizio', `TMDB non elenca ${tipo === 'movie' ? 'film' : 'serie TV'} di ${SERVIZI[servizio].nome} in Italia. Prova con ${tipo === 'movie' ? 'le serie TV' : 'i film'}.`);
+  return ids;
+}
+
+const ORDINI = {
+  popolari: () => 'popularity.desc',
+  recenti: (tipo) => (tipo === 'movie' ? 'primary_release_date.desc' : 'first_air_date.desc'),
+  voto: () => 'vote_average.desc',
+  titolo: (tipo) => (tipo === 'movie' ? 'title.asc' : 'name.asc'),
+};
+
+function scelta(valore, ammessi, nome) {
+  if (!ammessi.includes(valore)) throw new Errore(400, 'parametro', `Parametro non valido: ${nome}.`);
+  return valore;
+}
+
+async function disponibile(tipo, id, ids) {
+  const w = await tmdb(`/${tipo}/${id}/watch/providers`).catch((e) => {
+    if (e.stato === 404) return {};
+    throw e;
+  });
+  const it = w.results?.IT ?? {};
+  return [...(it.flatrate ?? []), ...(it.ads ?? [])].some((p) => ids.includes(p.provider_id));
+}
+
+/** Filtra con poche richieste alla volta, per rispettare i limiti di TMDB. */
+async function soloDisponibili(titoli, tipo, ids) {
+  const esiti = [];
+  for (let i = 0; i < titoli.length; i += 20) {
+    esiti.push(...await Promise.all(titoli.slice(i, i + 20).map((t) => disponibile(tipo, t.id, ids))));
+  }
+  return titoli.filter((_, i) => esiti[i]);
+}
+
+async function persone(nome) {
+  if (nome.length < 2) return [];
+  const { results } = await tmdb('/search/person', { query: nome }, ORA);
+  return results.filter((p) => p.known_for_department === 'Acting').slice(0, 6).map((p) => ({
+    id: p.id, nome: p.name, foto: img(p.profile_path, 'w185'),
+    noti: (p.known_for ?? []).map((t) => t.title ?? t.name).filter(Boolean).slice(0, 2),
+  }));
+}
+
+/** TMDB non filtra le serie per attore: si parte dalla sua filmografia, senza talk show e notiziari. */
+async function serieConAttore(attore, ids, { genere, da, a, ordine }) {
+  const { cast } = await tmdb(`/person/${attore}/tv_credits`);
+  const uniche = [...new Map(cast.map((t) => [t.id, t])).values()].filter((t) => {
+    const data = t.first_air_date || '';
+    return !t.genre_ids.some((g) => g === 10767 || g === 10763)
+      && (!genere || t.genre_ids.includes(Number(genere)))
+      && (!da || data >= da) && (!a || (data && data <= a));
+  });
+  const confronti = {
+    recenti: (x, y) => (y.first_air_date || '').localeCompare(x.first_air_date || ''),
+    popolari: (x, y) => y.popularity - x.popularity,
+    voto: (x, y) => y.vote_average - x.vote_average,
+    titolo: (x, y) => x.name.localeCompare(y.name, 'it'),
+  };
+  return (await soloDisponibili(uniche, 'tv', ids)).sort(confronti[ordine]);
+}
+
+async function catalogo(q) {
+  const servizio = scelta(q.get('servizio'), Object.keys(SERVIZI), 'servizio');
+  const tipo = scelta(q.get('tipo'), ['movie', 'tv'], 'tipo');
+  const pagina = Math.min(500, Math.max(1, Number.parseInt(q.get('pagina') ?? '1', 10) || 1));
+  const cerca = (q.get('cerca') ?? '').trim().slice(0, 100);
+  const ids = await fornitori(tipo, servizio);
+
+  if (cerca) {
+    // La ricerca TMDB non filtra per servizio: si controlla la disponibilità di ogni risultato.
+    const d = await tmdb(`/search/${tipo}`, { query: cerca, page: String(pagina) }, ORA);
+    return {
+      titoli: (await soloDisponibili(d.results, tipo, ids)).map((t) => normalizzaTitolo(t, tipo)),
+      totale: null, pagina, altre: pagina < Math.min(d.total_pages, 500),
+    };
+  }
+
+  const ordine = scelta(q.get('ordine') || 'popolari', Object.keys(ORDINI), 'ordine');
+  const filtri = {
+    watch_region: 'IT', with_watch_providers: ids.join('|'),
+    sort_by: ORDINI[ordine](tipo), page: String(pagina),
+  };
+  const attore = /^\d+$/.test(q.get('attore') ?? '') ? q.get('attore') : null;
+  const genere = /^\d+$/.test(q.get('genere') ?? '') ? q.get('genere') : null;
+  const periodo = (q.get('periodo') ?? '').match(/^(\d{4})-(\d{4})$/);
+  const da = periodo && `${periodo[1]}-01-01`;
+  let a = periodo && `${periodo[2]}-12-31`;
+  // L'ordine per data non deve aprirsi con titoli annunciati ma non ancora usciti.
+  const oggi = new Date().toISOString().slice(0, 10);
+  if (ordine === 'recenti' && (!a || a > oggi)) a = oggi;
+
+  if (attore && tipo === 'tv') {
+    const serie = await serieConAttore(attore, ids, { genere, da, a, ordine });
+    return { titoli: serie.map((t) => normalizzaTitolo(t, tipo)), totale: serie.length, pagina: 1, altre: false };
+  }
+  if (attore) filtri.with_cast = attore;
+  if (genere) filtri.with_genres = genere;
+  if (ordine === 'voto') filtri['vote_count.gte'] = attore ? '10' : '200';
+  const campo = tipo === 'movie' ? 'primary_release_date' : 'first_air_date';
+  if (da) filtri[`${campo}.gte`] = da;
+  if (a) filtri[`${campo}.lte`] = a;
+  const d = await tmdb(`/discover/${tipo}`, filtri);
+  return {
+    titoli: d.results.map((t) => normalizzaTitolo(t, tipo)),
+    totale: d.total_results, pagina, altre: pagina < Math.min(d.total_pages, 500),
+  };
+}
+
+async function scheda(tipo, id) {
+  const d = await tmdb(`/${tipo}/${id}`, {
+    append_to_response: 'credits,videos,watch/providers', include_video_language: 'it,en',
+  });
+  const it = d['watch/providers']?.results?.IT ?? {};
+  const video = (d.videos?.results ?? []).filter((v) => v.site === 'YouTube' && v.type === 'Trailer');
+  const trailer = video.find((v) => v.iso_639_1 === 'it') ?? video[0];
+  return {
+    ...normalizzaTitolo(d, tipo),
+    trama: d.overview || null,
+    sfondo: img(d.backdrop_path, 'w1280'),
+    generi: d.genres.map((g) => g.name),
+    durata: d.runtime || null,
+    stagioni: d.number_of_seasons ?? null,
+    cast: (d.credits?.cast ?? []).slice(0, 6).map((c) => ({ id: c.id, nome: c.name })),
+    servizi: [...new Set([...(it.flatrate ?? []), ...(it.ads ?? [])].map((p) => p.provider_name))],
+    dove: it.link ?? null,
+    trailer: trailer ? `https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}` : null,
+  };
+}
+
+export async function api(url) {
+  const { pathname: p, searchParams: q } = url;
+  if (p === '/api/palinsesto') {
+    if (!giornoValido(q.get('giorno'))) throw new Errore(400, 'parametro', 'Data non valida.');
+    return palinsesto(q.get('giorno'));
+  }
+  if (p === '/api/dazn') {
+    if (!giornoValido(q.get('giorno'))) throw new Errore(400, 'parametro', 'Data non valida.');
+    return dazn(q.get('giorno'));
+  }
+  if (p === '/api/now-sport') return sportNow();
+  if (p === '/api/now-scheda') {
+    if (!PERCORSO_NOW.test(q.get('percorso') ?? '')) throw new Errore(400, 'parametro', 'Titolo non valido.');
+    return schedaNow(q.get('percorso'));
+  }
+  if (p === '/api/persone') return persone((q.get('nome') ?? '').trim().slice(0, 100));
+  if (p === '/api/catalogo') return catalogo(q);
+  if (p === '/api/generi') {
+    const tipo = scelta(q.get('tipo'), ['movie', 'tv'], 'tipo');
+    return (await tmdb(`/genre/${tipo}/list`, {}, 24 * ORA)).genres;
+  }
+  const m = p.match(/^\/api\/titolo\/(movie|tv)\/(\d+)$/);
+  if (m) return scheda(m[1], m[2]);
+  throw new Errore(404, 'assente', 'Risorsa inesistente.');
+}

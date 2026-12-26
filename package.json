@@ -1,0 +1,21 @@
+{
+  "name": "guida-tv",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cataloghi streaming e palinsesto dei canali NOW",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "web": "node web/crea.js",
+    "tv": "node tv/crea.js",
+    "tv:pacchetto": "node tv/crea.js --pacchetto"
+  },
+  "devDependencies": {
+    "@webos-tools/cli": "^3.2.6",
+    "esbuild": "^0.28.2"
+  }
+}

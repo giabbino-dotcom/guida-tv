@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1716">
+  <title>Guida TV</title>
+  <link rel="icon" href="/icona.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/stile.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="testata">
+    <h1>Guida TV</h1>
+    <nav aria-label="Sezioni">
+      <a href="#now">NOW</a>
+      <a href="#netflix">Netflix</a>
+      <a href="#prime">Prime Video</a>
+      <a href="#hbo">HBO Max</a>
+      <a href="#paramount">Paramount+</a>
+      <a href="#discovery">Discovery+</a>
+      <a href="#dazn">DAZN</a>
+    </nav>
+  </header>
+
+  <main>
+    <nav class="barra" id="parti-now" aria-label="Contenuti di NOW" hidden>
+      <div class="scelte">
+        <a href="#now">Palinsesto TV</a>
+        <a href="#now-ondemand">On demand</a>
+      </div>
+    </nav>
+    <section id="vista-now" aria-label="Palinsesto NOW" hidden>
+      <div class="barra">
+        <div class="giorni" id="giorni" role="group" aria-label="Giorno"></div>
+      </div>
+      <div class="barra">
+        <div class="scelte" id="modi" role="group" aria-label="Vista">
+          <button data-v="griglia">Griglia</button>
+          <button data-v="adesso">Adesso</button>
+          <button data-v="stasera">Prima serata</button>
+        </div>
+        <div class="scelte" id="pass" role="group" aria-label="Pass">
+          <button data-v="">Tutti</button>
+          <button data-v="Entertainment">Entertainment</button>
+          <button data-v="Cinema">Cinema</button>
+          <button data-v="Sport">Sport</button>
+        </div>
+        <select id="sport-epg" aria-label="Tipo di sport" autocomplete="off" hidden></select>
+        <input type="search" id="cerca-epg" placeholder="Cerca nella giornata" aria-label="Cerca nel palinsesto della giornata" autocomplete="off">
+        <button id="apri-canali" class="secondario">Canali</button>
+      </div>
+      <div id="epg" aria-live="polite"></div>
+    </section>
+
+    <section id="vista-dazn" aria-label="Calendario DAZN" hidden>
+      <div class="barra"><div class="giorni" id="giorni-dazn" role="group" aria-label="Giorno"></div></div>
+      <form class="barra" id="filtri-dazn" role="search" autocomplete="off">
+        <input type="search" name="cerca" placeholder="Cerca squadra o evento" aria-label="Cerca squadra o evento" autocomplete="off">
+        <select name="sport" aria-label="Sport"></select>
+        <select name="competizione" aria-label="Competizione"></select>
+      </form>
+      <div id="dazn"></div>
+    </section>
+
+    <section id="vista-catalogo" aria-label="Catalogo" hidden>
+      <form class="barra" id="filtri" role="search" autocomplete="off">
+        <div class="scelte" id="tipi" role="group" aria-label="Tipo">
+          <button type="button" data-v="movie">Film</button>
+          <button type="button" data-v="tv">Serie TV</button>
+          <button type="button" data-v="sport" hidden>Sport</button>
+        </div>
+        <input type="search" name="cerca" placeholder="Cerca un titolo" aria-label="Cerca un titolo nel catalogo" autocomplete="off">
+        <input type="search" name="attore" placeholder="Cerca un attore" aria-label="Cerca per attore" autocomplete="off">
+        <select name="genere" aria-label="Genere"><option value="">Tutti i generi</option></select>
+        <select name="periodo" aria-label="Periodo"><option value="">Tutti gli anni</option></select>
+        <select name="ordine" aria-label="Ordine">
+          <option value="recenti">Data di uscita</option>
+          <option value="popolari">Più popolari</option>
+          <option value="voto">Voto più alto</option>
+          <option value="titolo">Titolo A-Z</option>
+        </select>
+      </form>
+      <div id="persone" class="persone" aria-live="polite"></div>
+      <p id="conteggio" class="nota" role="status"></p>
+      <ul id="titoli" class="locandine"></ul>
+      <div id="stato-catalogo"></div>
+      <button id="altri" class="secondario" hidden>Mostra altri titoli</button>
+    </section>
+  </main>
+
+  <footer class="nota">
+    Palinsesto dalla guida TV di Sky. Eventi dal calendario DAZN. Cataloghi da TMDB, disponibilità fornita da JustWatch.
+    Questo prodotto usa l’API di TMDB ma non è approvato né certificato da TMDB.
+  </footer>
+
+  <dialog id="scheda" closedby="any" aria-labelledby="scheda-titolo"><div class="corpo"></div></dialog>
+  <dialog id="canali" closedby="any" aria-labelledby="canali-titolo"><div class="corpo"></div></dialog>
+</body>
+</html>
