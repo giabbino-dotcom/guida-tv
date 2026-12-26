@@ -24,7 +24,7 @@ for (let i = 0; i < 9; i++) {
 }
 
 try {
-  const sport = await chiama('/api/sport');
+  const sport = await chiama('/api/sport?servizio=sky');
   const schede = await Promise.all(sport.titoli.filter((t) => t.percorso).map((t) => chiama(`/api/sport-scheda?percorso=${encodeURIComponent(t.percorso)}`).catch(() => null)));
   await salva('sport', sport);
   await salva('sport-schede', Object.fromEntries(schede.filter(Boolean).map((s) => [s.percorso, s])));

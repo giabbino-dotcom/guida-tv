@@ -1,5 +1,6 @@
 // Raccolta dei dati dalle fonti: la usano sia il server sia l'app per TV.
 import { CANALI } from './canali.js';
+import { eventiSportivi, PAROLE_SPORT } from './eventi.js';
 import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, img, inItaliano, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaTitolo, PERCORSO_NOW, piattaforme, programmiSkySport, scartoFuso, SERVIZI } from './lib.js';
 import { disciplina, PRODUZIONI_SKY } from './sportsky.js';
 
@@ -121,7 +122,7 @@ const catalogoNow = () => conCache('now:sport', 12 * ORA, async () => {
 });
 
 /** Se il sito cambia, restano comunque le produzioni Sky Sport. */
-async function sport() {
+async function sportSky() {
   const altri = await catalogoNow().catch((e) => { console.warn(e.message); return []; });
   return { titoli: [...PRODUZIONI_SKY, ...altri.map((t) => ({ ...t, sport: disciplina(t.titolo) }))] };
 }
@@ -265,6 +266,39 @@ async function catalogo(q) {
   return { titoli: titoli.map((t) => normalizzaTitolo(t, tipo)), totale: null, pagina: ultima, altre };
 }
 
+/** Documentari, serie e programmi sportivi di un servizio, dal più recente. */
+async function titoliSportivi(servizio) {
+  const ricerche = ['movie', 'tv'].flatMap((tipo) => Object.entries(PAROLE_SPORT).map(([sport, parole]) => ({ tipo, sport, parole })));
+  const ids = {};
+  for (const tipo of ['movie', 'tv']) ids[tipo] = (await fornitori(tipo, servizio).catch((e) => { if (e.codice === 'servizio') return []; throw e; })).join('|');
+  const trovati = new Map();
+  const cerca = async ({ tipo, sport, parole }) => {
+    if (!ids[tipo]) return [];
+    const esiti = [];
+    for (let pagina = 1; pagina <= 5; pagina++) {
+      // 99 = documentari, 10764 = reality (solo serie).
+      const d = await tmdb(`/discover/${tipo}`, {
+        watch_region: 'IT', with_watch_providers: ids[tipo], with_keywords: parole, with_genres: '99|10764', page: String(pagina),
+      });
+      esiti.push(...d.results);
+      if (pagina >= d.total_pages) break;
+    }
+    return esiti.filter(inItaliano).map((t) => ({ ...normalizzaTitolo(t, tipo), sport }));
+  };
+  // Poche richieste alla volta, per rispettare i limiti di TMDB.
+  for (let i = 0; i < ricerche.length; i += 16) {
+    for (const t of (await Promise.all(ricerche.slice(i, i + 16).map(cerca))).flat()) {
+      if (!trovati.has(`${t.tipo}${t.id}`)) trovati.set(`${t.tipo}${t.id}`, t);
+    }
+  }
+  return [...trovati.values()].sort((a, b) => (b.data ?? '').localeCompare(a.data ?? ''));
+}
+
+async function sport(servizio) {
+  if (servizio === 'sky') return { eventi: [], ...await sportSky() };
+  return { eventi: eventiSportivi(servizio), titoli: await titoliSportivi(servizio) };
+}
+
 async function scheda(tipo, id) {
   const d = await tmdb(`/${tipo}/${id}`, {
     append_to_response: 'credits,videos,watch/providers', include_video_language: 'it,en',
@@ -296,7 +330,7 @@ export async function api(url) {
     if (!giornoValido(q.get('giorno'))) throw new Errore(400, 'parametro', 'Data non valida.');
     return dazn(q.get('giorno'));
   }
-  if (p === '/api/sport') return sport();
+  if (p === '/api/sport') return sport(scelta(q.get('servizio'), ['sky', 'netflix', 'prime', 'discovery'], 'servizio'));
   if (p === '/api/sport-scheda') {
     if (!PERCORSO_NOW.test(q.get('percorso') ?? '')) throw new Errore(400, 'parametro', 'Titolo non valido.');
     return schedaNow(q.get('percorso'));

@@ -2,22 +2,24 @@
 const FUSO = 'Europe/Rome';
 const SKY = 'https://guidatv.sky.it';
 
-const parti = new Intl.DateTimeFormat('en-CA', {
-  timeZone: FUSO, hourCycle: 'h23',
+const formati = new Map();
+const parti = (fuso) => formati.get(fuso) ?? formati.set(fuso, new Intl.DateTimeFormat('en-CA', {
+  timeZone: fuso, hourCycle: 'h23',
   year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit',
-});
+})).get(fuso);
 
-export function scartoFuso(ms) {
-  const p = Object.fromEntries(parti.formatToParts(ms).map((x) => [x.type, Number(x.value)]));
+export function scartoFuso(ms, fuso = FUSO) {
+  const p = Object.fromEntries(parti(fuso).formatToParts(ms).map((x) => [x.type, Number(x.value)]));
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - Math.floor(ms / 1000) * 1000;
 }
 
-/** Istante (ms) corrispondente alle `ora` italiane del giorno AAAA-MM-GG. */
-export function istanteRoma(giorno, ora, piuGiorni = 0) {
+/** Istante (ms) in cui nel fuso indicato sono le `ora` del giorno AAAA-MM-GG. */
+export function istanteLocale(fuso, giorno, ora, piuGiorni = 0) {
   const [a, m, g] = giorno.split('-').map(Number);
   const locale = Date.UTC(a, m - 1, g + piuGiorni, ora);
-  return locale - scartoFuso(locale - scartoFuso(locale));
+  return locale - scartoFuso(locale - scartoFuso(locale, fuso), fuso);
 }
+export const istanteRoma = (giorno, ora, piuGiorni) => istanteLocale(FUSO, giorno, ora, piuGiorni);
 
 export function giornoValido(g) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(g ?? '')) return false;

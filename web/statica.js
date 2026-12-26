@@ -25,7 +25,7 @@ async function risolvi(url, signal) {
   const { pathname: p, searchParams: q } = url;
   if (p === '/api/versione') return file('versione', signal);
   if (p === '/api/palinsesto') return file(`palinsesto-${q.get('giorno')}`, signal);
-  if (p === '/api/sport') return file('sport', signal);
+  if (p === '/api/sport' && q.get('servizio') === 'sky') return file('sport', signal);
   if (p === '/api/sport-scheda') return (await file('sport-schede', signal))[q.get('percorso')] ?? {};
   return api(url);
 }

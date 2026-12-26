@@ -4,6 +4,7 @@ import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, istanteRo
 
 const iso = (ms) => new Date(ms).toISOString();
 const ev = (id, a, b, extra = {}) => ({ eventId: id, starttime: a, endtime: b, eventTitle: 'X', channel: { id: 1 }, content: {}, ...extra });
+import { eventiSportivi } from '../eventi.js';
 import { disciplina, PRODUZIONI_SKY } from '../sportsky.js';
 
 test('ora italiana, legale e solare', () => {
@@ -127,4 +128,14 @@ test('Sport on demand: ogni titolo ha la sua disciplina', () => {
   assert.equal(disciplina("L'Italia a due ruote"), 'Ciclismo');
   assert.equal(disciplina('Titolo mai visto'), 'Altri sport');
   assert.ok(PRODUZIONI_SKY.every((t) => t.titolo && t.sport && t.trama && t.articolo && t.immagine));
+});
+
+test('Dirette: orari italiani anche con l’ora legale, eventi finiti esclusi', () => {
+  const raw = (adesso) => new Date(eventiSportivi('netflix', Date.parse(adesso)).find((e) => e.titolo === 'WWE Raw').inizio).toISOString();
+  assert.equal(raw('2026-12-26T12:00:00Z'), '2026-12-29T01:00:00.000Z');
+  assert.equal(raw('2026-12-29T03:00:00Z'), '2026-12-29T01:00:00.000Z', 'in corso');
+  assert.equal(raw('2026-12-29T05:00:00Z'), '2027-01-05T01:00:00.000Z');
+  assert.equal(raw('2027-07-01T12:00:00Z'), '2027-07-06T00:00:00.000Z');
+  assert.equal(eventiSportivi('prime', Date.parse('2027-01-20T12:00:00Z')).length, 1);
+  assert.equal(eventiSportivi('prime', Date.parse('2027-01-21T12:00:00Z')).length, 0);
 });

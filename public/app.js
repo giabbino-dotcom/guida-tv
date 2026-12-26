@@ -328,6 +328,8 @@ setInterval(() => {
 // --- Cataloghi ---
 const cat = { servizio: null, tipo: 'movie', pagina: 0, altre: false, occupato: false, richiesta: null, generi: {}, attore: null };
 const filtri = $('#filtri');
+const CON_SPORT = ['sky', 'netflix', 'prime', 'discovery'];
+const nomeServizio = () => $('.testata [aria-current] img').alt;
 
 for (const [da, fino] of [[2025, 2026], [2020, 2024]]) {
   filtri.periodo.append(el('option', { value: `${da}-${fino}` }, `${da}–${fino}`));
@@ -357,33 +359,52 @@ function nuovoCatalogo() {
   const sport = cat.tipo === 'sport';
   for (const s of $$('select', filtri)) s.hidden = s === filtri.disciplina ? !sport : cerca || sport;
   $('#persone').hidden = sport;
-  filtri.cerca.placeholder = sport ? 'Cerca titolo o disciplina' : 'Cerca titolo o attore';
-  $('#titoli').classList.toggle('larghe', sport);
+  filtri.cerca.placeholder = sport ? `Cerca sport su ${nomeServizio()}` : 'Cerca titolo o attore';
+  $('#titoli').classList.toggle('larghe', sport && cat.servizio === 'sky');
+  $('#dirette').replaceChildren();
   $('#titoli').replaceChildren();
   $('#conteggio').textContent = '';
   altriTitoli();
 }
 
-/** Sport on demand di Sky: elenco unico, la ricerca filtra per titolo e disciplina. */
+/** Una diretta di Netflix o Prime Video, con giorno e ora italiani. */
+const quando = (e) => `${fGiorno.format(Date.parse(fIso.format(e.inizio)))}, ore ${ora(e.inizio)}`;
+function apriDiretta(e) {
+  const d = $('#scheda');
+  d.dataset.titolo = '';
+  apri(d, el('div', { class: 'interno' }, el('h2', { id: 'scheda-titolo' }, e.titolo),
+    el('p', { class: 'nota' }, [e.inizio <= Date.now() && 'In diretta ora', quando(e), e.sport].filter(Boolean).join(' · ')),
+    e.nota && el('p', {}, e.nota),
+    el('div', { class: 'azioni' }, esterno(cat.servizio === 'prime' ? 'https://www.primevideo.com/' : 'https://www.netflix.com/', `Apri ${nomeServizio()}`, 'principale'), esterno(e.fonte, 'Fonte'), chiudi(d))));
+}
+
+/** Sport di un servizio: dirette e titoli. La ricerca filtra per titolo e per sport. */
 async function titoliSport() {
   const controllo = cat.richiesta = new AbortController();
   $('#altri').hidden = true;
-  $('#stato-catalogo').replaceChildren(el('p', { class: 'messaggio' }, 'Carico lo sport on demand…'));
+  $('#stato-catalogo').replaceChildren(el('p', { class: 'messaggio' }, 'Carico lo sport…'));
   try {
-    const { titoli } = await chiedi('/api/sport', controllo.signal);
+    const { titoli, eventi } = await chiedi(`/api/sport?servizio=${cat.servizio}`, controllo.signal);
     if (controllo !== cat.richiesta) return;
     const cerca = filtri.cerca.value.trim().toLocaleLowerCase('it');
-    riempiMenu(filtri.disciplina, 'Tutti gli sport', titoli.map((t) => t.sport));
+    riempiMenu(filtri.disciplina, 'Tutti gli sport', [...eventi, ...titoli].map((t) => t.sport));
     const disciplina = filtri.disciplina.value;
-    const scelti = titoli.filter((t) => (!disciplina || t.sport === disciplina) && `${t.titolo} ${t.sport ?? ''}`.toLocaleLowerCase('it').includes(cerca));
-    $('#titoli').replaceChildren(...scelti.map((t) => el('li', {}, el('button', { type: 'button', onclick: () => apriSport(t) },
+    const adatto = (t) => (!disciplina || t.sport === disciplina) && `${t.titolo} ${t.sport}`.toLocaleLowerCase('it').includes(cerca);
+    const scelti = titoli.filter(adatto);
+    const dirette = eventi.filter((e) => e.fine > Date.now() && adatto(e));
+    const sky = cat.servizio === 'sky';
+    $('#dirette').replaceChildren(...(dirette.length ? [el('h2', { class: 'gruppo' }, 'Prossime dirette'),
+      el('ul', { class: 'lista' }, dirette.map((e) => el('li', { class: 'evento' }, el('button', { type: 'button', onclick: () => apriDiretta(e) },
+        el('b', {}, e.titolo), el('small', {}, `${e.inizio <= Date.now() ? 'In diretta ora' : quando(e)} · ${e.sport}`))))),
+      scelti.length > 0 && el('h2', { class: 'gruppo' }, 'Documentari e serie')].filter(Boolean) : []));
+    $('#titoli').replaceChildren(...scelti.map((t) => (!sky ? locandina(t) : el('li', {}, el('button', { type: 'button', onclick: () => apriSport(t) },
       t.immagine ? el('img', { class: 'locandina', src: t.immagine, alt: '', loading: 'lazy' }) : el('span', { class: 'locandina' }, 'Senza immagine'),
-      el('b', {}, t.titolo), el('small', {}, t.sport)))));
-    $('#conteggio').textContent = `${scelti.length} ${scelti.length === 1 ? 'titolo sportivo' : 'titoli sportivi'}. Sky non pubblica l’elenco completo: mancano repliche e sintesi delle partite.`;
-    $('#stato-catalogo').replaceChildren(...(scelti.length ? [] : [messaggio('Nessun titolo trovato', 'Prova con un’altra ricerca.')]));
+      el('b', {}, t.titolo), el('small', {}, t.sport))))));
+    $('#conteggio').textContent = `${scelti.length} ${scelti.length === 1 ? 'titolo sportivo' : 'titoli sportivi'} su ${nomeServizio()}.${sky ? ' Sky non pubblica l’elenco completo: mancano repliche e sintesi delle partite.' : ''}`;
+    $('#stato-catalogo').replaceChildren(...(scelti.length || dirette.length ? [] : [messaggio('Nessun titolo trovato', 'Prova con un’altra ricerca.')]));
   } catch (e) {
     if (e.name === 'AbortError' || controllo !== cat.richiesta) return;
-    $('#stato-catalogo').replaceChildren(messaggio('Sport on demand non disponibile', e.message, nuovoCatalogo));
+    $('#stato-catalogo').replaceChildren(messaggio('Sport non disponibile', e.message, nuovoCatalogo));
   }
 }
 
@@ -464,7 +485,7 @@ function istruzioniChiave(motivo) {
 
 // Ricerca per attore: si sceglie la persona, che resta attiva anche cambiando servizio.
 function mostraAttore() {
-  $('#persone').replaceChildren(...(cat.attore ? [el('p', { class: 'attivo' }, 'Con ', el('b', {}, cat.attore.nome),
+  $('#persone').replaceChildren(...(cat.attore ? [el('p', { class: 'attivo' }, 'Con ', el('b', {}, cat.attore.nome), ` su ${nomeServizio()}`,
     el('button', { type: 'button', class: 'secondario', onclick: () => { cat.attore = null; nuovoCatalogo(); filtri.cerca.focus(); } }, 'Togli attore'))] : []));
 }
 function scegliAttore(p) {
@@ -569,8 +590,8 @@ function vai() {
     // TMDB elenca Discovery+ in Italia solo per le serie TV.
     if (cat.servizio !== servizio && servizio === 'discovery') cat.tipo = 'tv';
     cat.servizio = servizio;
-    $('#tipi [data-v=sport]').hidden = !ondemand;
-    if (!ondemand && cat.tipo === 'sport') cat.tipo = 'movie';
+    $('#tipi [data-v=sport]').hidden = !CON_SPORT.includes(servizio);
+    if (!CON_SPORT.includes(servizio) && cat.tipo === 'sport') cat.tipo = 'movie';
     caricaGeneri();
     nuovoCatalogo();
   }
