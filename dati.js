@@ -1,7 +1,7 @@
 // Raccolta dei dati dalle fonti: la usano sia il server sia l'app per TV.
 import { CANALI } from './canali.js';
 import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, img, inItaliano, istanteRoma, leggiGrigliaSport, leggiSchedaNow, normalizzaDazn, normalizzaTitolo, PERCORSO_NOW, piattaforme, programmiSkySport, scartoFuso, SERVIZI } from './lib.js';
-import { PRODUZIONI_SKY } from './sportsky.js';
+import { disciplina, PRODUZIONI_SKY } from './sportsky.js';
 
 const MIN = 60_000;
 const ORA = 60 * MIN;
@@ -123,7 +123,7 @@ const catalogoNow = () => conCache('now:sport', 12 * ORA, async () => {
 /** Se il sito cambia, restano comunque le produzioni Sky Sport. */
 async function sport() {
   const altri = await catalogoNow().catch((e) => { console.warn(e.message); return []; });
-  return { titoli: [...PRODUZIONI_SKY, ...altri] };
+  return { titoli: [...PRODUZIONI_SKY, ...altri.map((t) => ({ ...t, sport: disciplina(t.titolo) }))] };
 }
 
 // --- Cataloghi (TMDB, disponibilità JustWatch) ---

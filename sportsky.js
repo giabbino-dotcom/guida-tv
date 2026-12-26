@@ -137,3 +137,19 @@ export const PRODUZIONI_SKY = [
     immagine: 'https://sport.sky.it/assets/images/e6e56f119f93246b4076dd8fa002abef4c619550/skysport/it/motori/formula-1/2025/07/04/musica-dei-motori-cremonini-rossi-ducati-speciale/LA_MUSICA_DEI_MOTORI_2080_1302.jpg?im=Resize,width=640',
   },
 ];
+
+/** Disciplina dei titoli letti da nowtv.it, che non la indica. Quelli nuovi finiscono in "Altri sport". */
+const DISCIPLINE = {
+  Atletica: ['1968 Sport & Revolution'],
+  Basket: ['Celtics City'],
+  Calcio: ['Olivier Giroud', 'Nel nostro cielo un rombo di tuono', 'Real Madrid', 'Italia vs. Brasile 3-2: La partita', 'Radici', 'Sky Calcio Unplugged'],
+  Ciclismo: ['L’italia A Due Ruote'],
+  Motori: ['Ayrton Senna: La leggenda', "Natural Born Driver: L'incredibile storia di Ivan Capelli", 'Ago', 'Rush'],
+  Pugilato: ['Ghiaccio', 'The Golden Boy: Oscar De La Hoya', "Hurricane: Il grido dell'innocenza", 'Ricky Hatton: Una furia sul ring'],
+  Sci: ['La valanga azzurra'],
+  Surf: ['La grande onda'],
+  Tennis: ['Leggende del tennis'],
+};
+const chiave = (t) => t.toLowerCase().replace(/’/g, "'").trim();
+const perTitolo = new Map(Object.entries(DISCIPLINE).flatMap(([sport, titoli]) => titoli.map((t) => [chiave(t), sport])));
+export const disciplina = (titolo) => perTitolo.get(chiave(titolo)) ?? 'Altri sport';

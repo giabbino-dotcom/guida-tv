@@ -4,6 +4,7 @@ import { componiPalinsesto, finestraGiorno, giornoValido, idFornitori, istanteRo
 
 const iso = (ms) => new Date(ms).toISOString();
 const ev = (id, a, b, extra = {}) => ({ eventId: id, starttime: a, endtime: b, eventTitle: 'X', channel: { id: 1 }, content: {}, ...extra });
+import { disciplina, PRODUZIONI_SKY } from '../sportsky.js';
 
 test('ora italiana, legale e solare', () => {
   assert.equal(iso(istanteRoma('2026-12-26', 6)), '2026-12-26T05:00:00.000Z');
@@ -120,4 +121,10 @@ test('Solo titoli in italiano: tradotti o prodotti in Italia', () => {
   assert.equal(inItaliano(t('The Buffalo Miracle', 'The Buffalo Miracle', 'en')), false);
   assert.equal(inItaliano(t('크로스 2', '크로스 2', 'ko', 'Trama')), false);
   assert.equal(inItaliano(t('1917', '1917', 'en', 'Trama')), true);
+});
+
+test('Sport on demand: ogni titolo ha la sua disciplina', () => {
+  assert.equal(disciplina("L'Italia a due ruote"), 'Ciclismo');
+  assert.equal(disciplina('Titolo mai visto'), 'Altri sport');
+  assert.ok(PRODUZIONI_SKY.every((t) => t.titolo && t.sport && t.trama && t.articolo && t.immagine));
 });

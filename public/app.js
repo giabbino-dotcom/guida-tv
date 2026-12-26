@@ -355,7 +355,7 @@ function nuovoCatalogo() {
   const cerca = Boolean(filtri.cerca.value.trim());
   if (!cerca) mostraAttore();
   const sport = cat.tipo === 'sport';
-  for (const s of $$('select', filtri)) s.hidden = cerca || sport;
+  for (const s of $$('select', filtri)) s.hidden = s === filtri.disciplina ? !sport : cerca || sport;
   $('#persone').hidden = sport;
   filtri.cerca.placeholder = sport ? 'Cerca titolo o disciplina' : 'Cerca titolo o attore';
   $('#titoli').classList.toggle('larghe', sport);
@@ -373,11 +373,13 @@ async function titoliSport() {
     const { titoli } = await chiedi('/api/sport', controllo.signal);
     if (controllo !== cat.richiesta) return;
     const cerca = filtri.cerca.value.trim().toLocaleLowerCase('it');
-    const scelti = titoli.filter((t) => `${t.titolo} ${t.sport ?? ''}`.toLocaleLowerCase('it').includes(cerca));
+    riempiMenu(filtri.disciplina, 'Tutti gli sport', titoli.map((t) => t.sport));
+    const disciplina = filtri.disciplina.value;
+    const scelti = titoli.filter((t) => (!disciplina || t.sport === disciplina) && `${t.titolo} ${t.sport ?? ''}`.toLocaleLowerCase('it').includes(cerca));
     $('#titoli').replaceChildren(...scelti.map((t) => el('li', {}, el('button', { type: 'button', onclick: () => apriSport(t) },
       t.immagine ? el('img', { class: 'locandina', src: t.immagine, alt: '', loading: 'lazy' }) : el('span', { class: 'locandina' }, 'Senza immagine'),
-      el('b', {}, t.titolo), el('small', {}, t.sport ?? t.canale ?? '')))));
-    $('#conteggio').textContent = `${scelti.length} titoli sportivi. Sky non pubblica l’elenco completo: mancano repliche e sintesi delle partite.`;
+      el('b', {}, t.titolo), el('small', {}, t.sport)))));
+    $('#conteggio').textContent = `${scelti.length} ${scelti.length === 1 ? 'titolo sportivo' : 'titoli sportivi'}. Sky non pubblica l’elenco completo: mancano repliche e sintesi delle partite.`;
     $('#stato-catalogo').replaceChildren(...(scelti.length ? [] : [messaggio('Nessun titolo trovato', 'Prova con un’altra ricerca.')]));
   } catch (e) {
     if (e.name === 'AbortError' || controllo !== cat.richiesta) return;
@@ -396,7 +398,7 @@ async function apriSport(t) {
   let s = {};
   try { s = await chiedi(`/api/sport-scheda?${new URLSearchParams({ percorso: t.percorso })}`); } catch { /* resta la scheda essenziale */ }
   if (!d.open || d.dataset.titolo !== chiave) return;
-  mostra(s, [t.canale, s.puntate && `${s.puntate} ${s.puntate === 1 ? 'puntata' : 'puntate'}`].filter(Boolean).join(' · '));
+  mostra(s, [t.sport, t.canale, s.puntate && `${s.puntate} ${s.puntate === 1 ? 'puntata' : 'puntate'}`].filter(Boolean).join(' · '));
 }
 
 async function altriTitoli() {
