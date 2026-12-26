@@ -215,15 +215,20 @@ async function catalogo(q) {
   const cerca = (q.get('cerca') ?? '').trim().slice(0, 100);
 
   if (cerca) {
-    // La ricerca vale per tutte le piattaforme: di ogni risultato si legge dove è disponibile.
-    const d = await tmdb(`/search/${tipo}`, { query: cerca, page: String(pagina) }, ORA);
-    const titoli = await Promise.all(d.results.filter(inItaliano).map(async (t) => ({
-      ...normalizzaTitolo(t, tipo), dove: piattaforme(await offerte(tipo, t.id)),
-    })));
-    return {
-      titoli: titoli.sort((x, y) => (y.dove.length > 0) - (x.dove.length > 0)),
-      totale: null, pagina, altre: pagina < Math.min(d.total_pages, 500),
-    };
+    // Solo i titoli del servizio: TMDB non filtra la ricerca, quindi si leggono più pagine se ne restano pochi.
+    const titoli = [];
+    for (let p = pagina; ; p++) {
+      const d = await tmdb(`/search/${tipo}`, { query: cerca, page: String(p) }, ORA);
+      const trovati = await Promise.all(d.results.filter(inItaliano).map(async (t) => ({
+        ...normalizzaTitolo(t, tipo), dove: piattaforme(await offerte(tipo, t.id)),
+      })));
+      titoli.push(...trovati.filter((t) => t.dove.some((s) => s.id === servizio)));
+      const altre = p < Math.min(d.total_pages, 500);
+      if (!altre || titoli.length >= 10 || p - pagina >= 4) {
+        // Dopo cento risultati senza nemmeno un titolo del servizio non ha senso continuare.
+        return { titoli, totale: null, pagina: p, altre: altre && titoli.length > 0 };
+      }
+    }
   }
 
   const ids = await fornitori(tipo, servizio);

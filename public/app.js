@@ -360,7 +360,8 @@ function nuovoCatalogo() {
   const sport = cat.tipo === 'sport';
   for (const s of $$('select', filtri)) s.hidden = s === filtri.disciplina ? !sport : cerca || sport;
   $('#persone').hidden = sport;
-  filtri.cerca.placeholder = sport ? `Cerca sport su ${nomeServizio()}` : 'Cerca titolo o attore';
+  filtri.cerca.setAttribute('aria-label', `Cerca in ${nomeServizio()}: ${sport ? 'titolo o sport' : 'titolo o attore'}`);
+  filtri.cerca.placeholder = `Cerca in ${nomeServizio()}`;
   $('#titoli').classList.toggle('larghe', sport && cat.servizio === 'sky');
   $('#dirette').replaceChildren();
   $('#titoli').replaceChildren();
@@ -445,12 +446,12 @@ async function altriTitoli() {
     $('#titoli').append(...d.titoli.filter((t) => !presenti.has(String(t.id))).map(locandina));
     const totale = d.totale ?? (!cerca && !d.altre ? $('#titoli').children.length : null);
     if (totale != null) $('#conteggio').textContent = `${totale.toLocaleString('it-IT')} ${cat.tipo === 'movie' ? 'film' : 'serie TV'}`;
-    else if (cerca && $('#titoli').children.length) $('#conteggio').textContent = `Risultati per “${cerca}” su tutte le piattaforme`;
+    else if (cerca && $('#titoli').children.length) $('#conteggio').textContent = `Risultati per “${cerca}” in ${nomeServizio()}`;
     $('#stato-catalogo').replaceChildren();
     $('#altri').hidden = !d.altre;
     if (!d.altre && !$('#titoli').children.length) {
       $('#stato-catalogo').replaceChildren(messaggio('Nessun titolo trovato', cerca
-        ? 'Nessun titolo con questo nome. Prova anche tra film e serie TV; se cerchi un attore, sceglilo qui sopra.'
+        ? `Nessun titolo con questo nome in ${nomeServizio()}. Prova anche tra film e serie TV; se cerchi un attore, sceglilo qui sopra. Per cercare in tutti i servizi usa Cerca, dopo DAZN.`
         : cat.attore ? `Nessun titolo con ${cat.attore.nome} con questi filtri. Prova tra film e serie TV o su un altro servizio.` : 'Prova ad allargare i filtri.'));
     }
   } catch (e) {
