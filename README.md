@@ -17,7 +17,7 @@ L'app installata sul TV interroga da sola le fonti: il Mac può restare spento. 
 ```bash
 npm install
 npm run tv:pacchetto
-npx ares-install --device lgtv tv/com.guidatv.casa_1.5.0_all.ipk
+npx ares-install --device lgtv tv/com.guidatv.casa_1.5.1_all.ipk
 ```
 
 `lgtv` è il nome del TV registrato con `npx ares-setup-device`. Per un TV nuovo la chiave si scarica con `npx ares-novacom --device lgtv --getkey`.

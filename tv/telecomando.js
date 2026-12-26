@@ -199,6 +199,24 @@ addEventListener('mousedown', (e) => {
   if (e.target.type === 'search') e.target.readOnly = false;
 }, true);
 
+// Rotella: webOS invia l'evento ma non fa scorrere la pagina.
+function scorrevole(n, giu) {
+  const pagina = document.scrollingElement;
+  const finestra = $$('dialog').filter((d) => d.open).pop();
+  for (; n && n !== document.body && n !== pagina; n = n.parentElement) {
+    const spazio = giu ? n.scrollHeight - n.clientHeight - n.scrollTop : n.scrollTop;
+    if (spazio > 1 && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+    if (n === finestra) return null;
+  }
+  return finestra ? null : pagina;
+}
+addEventListener('wheel', (e) => {
+  if (!e.deltaY || e.ctrlKey) return;
+  if (e.cancelable) e.preventDefault();
+  const zona = scorrevole(e.target, e.deltaY > 0);
+  if (zona) zona.scrollTop += Math.sign(e.deltaY) * Math.max(160, Math.abs(e.deltaY));
+}, { passive: false });
+
 document.body.append(elenco);
 $('.griglia')?.removeAttribute('tabindex');
 setInterval(() => {
