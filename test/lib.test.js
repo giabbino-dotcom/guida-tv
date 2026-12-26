@@ -90,3 +90,9 @@ test('NOW: legge solo la griglia sportiva, la mappa del sito e la scheda', () =>
   const s = leggiSchedaNow('<script type="application/ld+json">{"@graph":[{"name":"Radici","description":"Storia","numberOfEpisodes":7},{}]}</script>');
   assert.deepEqual([s.titolo, s.trama, s.puntate], ['Radici', 'Storia', 7]);
 });
+
+test('Apple TV: solo abbonamento, senza noleggio e canali', () => {
+  const lista = [[350, 'Apple TV'], [2, 'Apple TV Store'], [2243, 'Apple TV Amazon Channel'], [1853, 'Paramount Plus Apple TV channel']]
+    .map(([provider_id, provider_name]) => ({ provider_id, provider_name }));
+  assert.deepEqual(idFornitori(lista, 'apple'), [350]);
+});

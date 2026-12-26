@@ -125,6 +125,8 @@ export const SERVIZI = {
   now: { nome: 'NOW', voci: ['now tv', 'now'] },
   netflix: { nome: 'Netflix', voci: ['netflix'] },
   prime: { nome: 'Prime Video', voci: ['amazon prime video'] },
+  // "Apple TV Store" è il noleggio: resta fuori.
+  apple: { nome: 'Apple TV', voci: ['apple tv', 'apple tv plus'] },
   hbo: { nome: 'HBO Max', voci: ['hbo max', 'max'] },
   paramount: { nome: 'Paramount+', voci: ['paramount plus'] },
   discovery: { nome: 'Discovery+', voci: ['discovery plus'] },
