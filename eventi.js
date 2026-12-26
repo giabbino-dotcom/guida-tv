@@ -20,7 +20,7 @@ const SINGOLI = [
   { servizio: 'prime', titolo: 'Champions League: Como - Paris Saint-Germain', sport: 'Calcio', inizio: '2027-01-20T21:00:00+01:00', durata: 2.5, nota: 'Collegamento dalle 19:30.', fonte: 'https://www.digital-news.it/news/sport/55275/como-psg-la-scelta-amazon-prime-video-per-la-7-giornata-di-champions-il-20-gennaio-2027' },
 ];
 
-/** Dirette in corso o future di un servizio; degli appuntamenti settimanali mostra solo il prossimo. */
+/** Dirette in corso o future di un servizio, o di tutti; degli appuntamenti settimanali mostra solo il prossimo. */
 export function eventiSportivi(servizio, adesso = Date.now()) {
   const settimanali = SETTIMANALI.map(({ giorno, ora, ...e }) => {
     const oggi = new Date(adesso - 24 * ORA).toISOString().slice(0, 10);
@@ -31,9 +31,9 @@ export function eventiSportivi(servizio, adesso = Date.now()) {
     }
   });
   return [...settimanali, ...SINGOLI.map((e) => ({ ...e, inizio: Date.parse(e.inizio) }))]
-    .filter((e) => e.servizio === servizio && e.inizio + e.durata * ORA > adesso)
+    .filter((e) => (!servizio || e.servizio === servizio) && e.inizio + e.durata * ORA > adesso)
     .sort((a, b) => a.inizio - b.inizio)
-    .map(({ durata, servizio: _, ...e }) => ({ ...e, fine: e.inizio + durata * ORA }));
+    .map(({ durata, ...e }) => ({ ...e, fine: e.inizio + durata * ORA }));
 }
 
 /** Parole chiave TMDB per disciplina; un titolo prende la prima che trova, quindi le generiche sono in fondo. */

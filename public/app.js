@@ -329,7 +329,8 @@ setInterval(() => {
 const cat = { servizio: null, tipo: 'movie', pagina: 0, altre: false, occupato: false, richiesta: null, generi: {}, attore: null };
 const filtri = $('#filtri');
 const CON_SPORT = ['sky', 'netflix', 'prime', 'discovery'];
-const nomeServizio = () => $('.testata [aria-current] img').alt;
+const nomeDi = (servizio) => $(`.testata [href="#${servizio}"] img`).alt;
+const nomeServizio = () => nomeDi(cat.servizio);
 
 for (const [da, fino] of [[2025, 2026], [2020, 2024]]) {
   filtri.periodo.append(el('option', { value: `${da}-${fino}` }, `${da}–${fino}`));
@@ -375,7 +376,7 @@ function apriDiretta(e) {
   apri(d, el('div', { class: 'interno' }, el('h2', { id: 'scheda-titolo' }, e.titolo),
     el('p', { class: 'nota' }, [e.inizio <= Date.now() && 'In diretta ora', quando(e), e.sport].filter(Boolean).join(' · ')),
     e.nota && el('p', {}, e.nota),
-    el('div', { class: 'azioni' }, esterno(cat.servizio === 'prime' ? 'https://www.primevideo.com/' : 'https://www.netflix.com/', `Apri ${nomeServizio()}`, 'principale'), esterno(e.fonte, 'Fonte'), chiudi(d))));
+    el('div', { class: 'azioni' }, apriServizio(e.servizio), esterno(e.fonte, 'Fonte'), chiudi(d))));
 }
 
 /** Sport di un servizio: dirette e titoli. La ricerca filtra per titolo e per sport. */
@@ -461,26 +462,25 @@ async function altriTitoli() {
 }
 
 /** Sul sito pubblico la chiave si inserisce una volta e resta nel telefono. */
-function moduloChiave(motivo) {
+function moduloChiave(motivo, riprova) {
   const campo = el('input', { type: 'password', name: 'chiave', 'aria-label': 'Chiave TMDB', placeholder: 'Incolla la chiave', autocomplete: 'off', required: '' });
   return el('form', { class: 'messaggio', onsubmit: (e) => {
     e.preventDefault();
     window.GUIDA_WEB.salvaChiave(campo.value);
-    caricaGeneri();
-    nuovoCatalogo();
+    riprova();
   } }, el('h2', {}, 'Inserisci la chiave TMDB'), el('p', {}, motivo),
   el('p', {}, 'Serve una sola volta per vedere i cataloghi. Resta salvata solo in questo dispositivo.'),
   campo, el('button', { class: 'secondario', type: 'submit' }, 'Salva'));
 }
 
-function istruzioniChiave(motivo) {
-  if (window.GUIDA_WEB) return moduloChiave(motivo);
+function istruzioniChiave(motivo, riprova = () => { caricaGeneri(); nuovoCatalogo(); }) {
+  if (window.GUIDA_WEB) return moduloChiave(motivo, riprova);
   return el('div', { class: 'messaggio' }, el('h2', {}, 'Collega TMDB per vedere il catalogo'), el('p', {}, motivo),
     el('ol', {},
       el('li', {}, 'Crea un account gratuito e richiedi una chiave per uso personale su ', esterno('https://www.themoviedb.org/settings/api', 'themoviedb.org'), '.'),
       el('li', {}, 'Apri il file ', el('code', {}, '.env'), ' nella cartella dell’app e incolla la chiave dopo ', el('code', {}, 'TMDB_API_KEY='), '.'),
       el('li', {}, 'Salva il file e premi Riprova.')),
-    el('button', { class: 'secondario', type: 'button', onclick: () => { caricaGeneri(); nuovoCatalogo(); } }, 'Riprova'));
+    el('button', { class: 'secondario', type: 'button', onclick: () => riprova() }, 'Riprova'));
 }
 
 // Ricerca per attore: si sceglie la persona, che resta attiva anche cambiando servizio.
@@ -489,6 +489,7 @@ function mostraAttore() {
     el('button', { type: 'button', class: 'secondario', onclick: () => { cat.attore = null; nuovoCatalogo(); filtri.cerca.focus(); } }, 'Togli attore'))] : []));
 }
 function scegliAttore(p) {
+  if (!$('#vista-cerca').hidden) { cercaTutto({ id: p.id, nome: p.nome }); return; }
   cat.attore = { id: p.id, nome: p.nome };
   filtri.cerca.value = '';
   nuovoCatalogo();
@@ -503,23 +504,38 @@ async function cercaAttore() {
   let trovati = [];
   try { trovati = await chiedi(`/api/persone?${new URLSearchParams({ nome })}`, controllo.signal); } catch { /* l'errore compare già nell'elenco dei titoli */ }
   if (controllo !== ricercaAttore || filtri.cerca.value.trim() !== nome) return;
-  $('#persone').replaceChildren(...trovati.map((p) => el('button', { type: 'button', class: 'persona', onclick: () => scegliAttore(p) },
-    figura(p.foto), el('span', {}, el('b', {}, p.nome), el('small', {}, p.noti.length ? p.noti.join(', ') : 'Attore')))));
+  $('#persone').replaceChildren(...trovati.map(persona));
 }
+const persona = (p) => el('button', { type: 'button', class: 'persona', onclick: () => scegliAttore(p) },
+  figura(p.foto), el('span', {}, el('b', {}, p.nome), el('small', {}, p.noti.length ? p.noti.join(', ') : 'Attore')));
 
-function dove({ servizi, noleggio }) {
-  if (!servizi.length) return el('span', { class: 'dove assente' }, noleggio ? 'Solo noleggio o acquisto' : 'Non disponibile');
-  return el('span', { class: 'dove' }, servizi.slice(0, 4).map((s) => s.logo && el('img', { src: s.logo, alt: '', width: 92, height: 92 })),
-    el('span', {}, servizi.map((s) => s.nome).join(', ')));
+/** Miniatura con sopra i simboli di chi trasmette. */
+const LOGHI = {
+  sky: '1Yvl9eP3pmktqChitnFhHJHcBtX', netflix: 'rK1KljqmbvO9HQa1PBFLILWah72', prime: 'gMZdpavHmxFNnLpMHwVxfqeux2g',
+  apple: 'v9SnyvYt0U3KGgBH3Sbh3z4yODe', hbo: 'skypuy7SXuugIQeYg0IglmzoKaS', paramount: 'pkx3klJlwW5JdtaulvDx6hDNtch',
+  discovery: '52htht83nlt2aAobIug88TeiWvO', dazn: 'uVtnYQgOoNZePh5Jm4f7mXNG1uH',
+};
+function miniatura(immagine, servizi, vuota) {
+  return el('span', { class: 'miniatura' },
+    immagine ? el('img', { class: 'locandina', src: immagine, alt: '', loading: 'lazy' }) : el('span', { class: 'locandina' }, vuota),
+    servizi.length > 0 && el('span', { class: 'chi' }, servizi.map((s) => el('img', { src: `https://image.tmdb.org/t/p/w92/${LOGHI[s]}.png`, alt: '', class: s, width: 92, height: 92 }))));
+}
+const APRI = {
+  sky: 'https://skygo.sky.it/', netflix: 'https://www.netflix.com/', prime: 'https://www.primevideo.com/', apple: 'https://tv.apple.com/it',
+  hbo: 'https://www.hbomax.com/it/it', paramount: 'https://www.paramountplus.com/it/', discovery: 'https://www.discoveryplus.com/it/',
+};
+const apriServizio = (servizio, i = 0) => esterno(APRI[servizio], `Apri ${servizio === 'sky' ? 'Sky Go' : nomeDi(servizio)}`, i === 0 && 'principale');
+
+function dove(servizi) {
+  return el('span', { class: servizi.length ? 'dove' : 'dove assente' }, servizi.map((s) => s.nome).join(', ') || 'Non è sui servizi dell’app');
 }
 
 function locandina(t) {
   return el('li', { 'data-id': t.id }, el('button', { type: 'button', onclick: () => apriTitolo(t) },
-    t.locandina ? el('img', { class: 'locandina', src: t.locandina, alt: '', loading: 'lazy', width: 342, height: 513 })
-      : el('span', { class: 'locandina' }, 'Senza locandina'),
+    miniatura(t.locandina, (t.dove ?? []).map((s) => s.id), 'Senza locandina'),
     t.dove && dove(t.dove),
     el('b', {}, t.titolo),
-    el('small', {}, [t.data && fData.format(Date.parse(t.data)), t.voto && `★ ${t.voto.toLocaleString('it-IT')}`].filter(Boolean).join(' · '))));
+    el('small', {}, [t.etichetta, t.data && fData.format(Date.parse(t.data)), t.voto && `★ ${t.voto.toLocaleString('it-IT')}`].filter(Boolean).join(' · '))));
 }
 
 async function apriTitolo(t) {
@@ -537,8 +553,8 @@ async function apriTitolo(t) {
       el('p', {}, s.trama ?? 'Trama non disponibile in italiano.'),
       s.cast.length > 0 && el('div', { class: 'cast', role: 'group', 'aria-label': 'Cast: scegli un attore per vedere i suoi titoli' },
         s.cast.map((p) => el('button', { type: 'button', onclick: () => { d.close(); scegliAttore(p); } }, p.nome))),
-      s.servizi.length > 0 && el('p', { class: 'nota' }, `In abbonamento su: ${s.servizi.join(', ')}`),
-      el('div', { class: 'azioni' }, esterno(s.dove, 'Dove guardarlo', 'principale'), esterno(s.trailer, 'Trailer'), chiudi(d))));
+      s.servizi.length > 0 && el('p', { class: 'nota' }, `In abbonamento su: ${s.servizi.map((x) => x.nome).join(', ')}`),
+      el('div', { class: 'azioni' }, s.servizi.map((x, i) => apriServizio(x.id, i)), esterno(s.trailer, 'Trailer'), chiudi(d))));
   } catch (e) {
     if (d.open && d.dataset.titolo === richiesta) apri(d, el('div', { class: 'interno' }, testa(e.message), el('div', { class: 'azioni' }, chiudi(d))));
   }
@@ -563,6 +579,176 @@ filtri.addEventListener('submit', (e) => {
 $('#altri').addEventListener('click', altriTitoli);
 new IntersectionObserver(([v]) => { if (v.isIntersecting && !$('#altri').hidden) altriTitoli(); }, { rootMargin: '600px' }).observe($('#altri'));
 
+// --- Cerca ovunque: film, serie, palinsesto Sky, dirette e sport on demand ---
+const gl = { attore: null, richiesta: null, giorni: new Map() };
+const campoCerca = $('#filtri-cerca').testo;
+const semplice = (t) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** Ogni parola cercata deve essere l'inizio di una parola del testo. */
+const contiene = (testo, cercate) => { const parole = semplice(testo); return cercate.every((c) => parole.some((p) => p.startsWith(c))); };
+const MASSIMO = 60;
+
+/** Palinsesto e DAZN di otto giorni; si rileggono dopo mezz'ora. Un giorno mancante non blocca gli altri. */
+async function ottoGiorni(percorso, inizio) {
+  const esiti = await Promise.all(Array.from({ length: 8 }, async (_, i) => {
+    const url = `${percorso}?giorno=${piu(inizio, i)}`;
+    let voce = gl.giorni.get(url);
+    if (!voce || Date.now() - voce.preso > 30 * MIN) {
+      voce = { preso: Date.now(), dati: chiedi(url) };
+      gl.giorni.set(url, voce);
+      voce.dati.catch(() => gl.giorni.delete(url));
+    }
+    return voce.dati.catch((errore) => ({ errore }));
+  }));
+  if (esiti.every((e) => e.errore)) throw esiti[0].errore;
+  return esiti.filter((e) => !e.errore);
+}
+
+const scheda16 = (immagine, servizio, titolo, note, apriScheda) => el('li', {}, el('button', { type: 'button', onclick: apriScheda },
+  miniatura(immagine, [servizio], ''), el('span', { class: 'dove' }, note[0]), el('b', {}, titolo), el('small', {}, note.slice(1).filter(Boolean).join(' · '))));
+
+async function cercaSky(cercate) {
+  const giorni = await ottoGiorni('/api/palinsesto', oggi());
+  const visti = new Set();
+  const gruppi = new Map();
+  for (const { canali, eventi } of giorni) {
+    for (const c of canali.filter(attivo)) {
+      for (const e of eventi[c.id] ?? []) {
+        if (e.fine <= Date.now() || visti.has(`${c.id}/${e.id}`)) continue;
+        const nelTitolo = contiene(e.titolo, cercate);
+        if (!nelTitolo && !contiene(`${e.titolo} ${e.sottotitolo ?? ''} ${e.sport ?? ''}`, cercate)) continue;
+        visti.add(`${c.id}/${e.id}`);
+        const chiave = nelTitolo ? e.titolo : `${e.titolo}/${e.sottotitolo}`;
+        if (!gruppi.has(chiave)) gruppi.set(chiave, { titolo: e.titolo, sottotitolo: nelTitolo ? null : e.sottotitolo, orari: [] });
+        gruppi.get(chiave).orari.push({ e, c });
+      }
+    }
+  }
+  for (const g of gruppi.values()) g.orari.sort((a, b) => a.e.inizio - b.e.inizio);
+  return [...gruppi.values()].sort((a, b) => a.orari[0].e.inizio - b.orari[0].e.inizio).map((g) => {
+    const { e, c } = g.orari[0];
+    const altri = g.orari.length - 1;
+    return () => scheda16(e.immagine, 'sky', g.titolo, [c.nome, g.sottotitolo, e.inizio <= Date.now() ? 'In onda ora' : quando(e), altri > 0 && (altri === 1 ? 'un altro orario' : `altri ${altri} orari`)],
+      () => (altri ? apriOrari(g) : apriProgramma(e, c)));
+  });
+}
+
+function apriOrari(g) {
+  const d = $('#scheda');
+  const { e } = g.orari[0];
+  d.dataset.titolo = '';
+  apri(d, figura(e.immagine, 'copertina'), el('div', { class: 'interno' },
+    el('h2', { id: 'scheda-titolo' }, g.titolo), g.sottotitolo && el('p', {}, g.sottotitolo), e.trama && el('p', {}, e.trama),
+    el('ul', { class: 'orari' }, g.orari.slice(0, 40).map((o) => el('li', {}, el('b', {}, o.e.inizio <= Date.now() ? 'In onda ora' : quando(o.e)),
+      ` · ${[o.c.nome, !g.sottotitolo && o.e.sottotitolo].filter(Boolean).join(' · ')}`))),
+    el('div', { class: 'azioni' }, apriServizio('sky'), chiudi(d))));
+}
+
+async function cercaDirette(cercate) {
+  const [{ eventi }, giorni] = await Promise.all([chiedi('/api/dirette'), ottoGiorni('/api/dazn', oggiDazn()).catch((errore) => ({ errore }))]);
+  const voci = eventi.filter((e) => contiene(`${e.titolo} ${e.sport}`, cercate)).map((e) => [e.inizio,
+    () => scheda16(null, e.servizio, e.titolo, [nomeDi(e.servizio), e.inizio <= Date.now() ? 'In diretta ora' : quando(e), e.sport], () => apriDiretta(e))]);
+  const visti = new Set();
+  for (const e of giorni.errore ? [] : giorni.flatMap((g) => g.eventi)) {
+    if (e.stato === 'concluso' || (e.fine && e.fine <= Date.now()) || visti.has(e.id) || !contiene(`${e.titolo} ${e.competizione ?? ''} ${e.sport}`, cercate)) continue;
+    visti.add(e.id);
+    if (e.stato === 'canale') { if (visti.has(e.titolo)) continue; visti.add(e.titolo); }
+    voci.push([e.inizio, () => scheda16(e.immagine, 'dazn', e.titolo,
+      ['DAZN', e.stato === 'canale' ? 'Canale sempre in onda' : e.stato === 'diretta' ? 'In diretta ora' : quando(e), e.competizione], () => apriEvento(e))]);
+  }
+  const esito = voci.sort((a, b) => a[0] - b[0]).map((v) => v[1]);
+  if (giorni.errore) esito.avviso = 'Il calendario DAZN non è disponibile.';
+  return esito;
+}
+
+async function cercaSport(cercate) {
+  const { titoli } = await chiedi('/api/sport?servizio=sky');
+  return titoli.filter((t) => contiene(`${t.titolo} ${t.sport}`, cercate))
+    .map((t) => () => scheda16(t.immagine, 'sky', t.titolo, ['Sky on demand', t.sport], () => apriSport(t)));
+}
+
+/** Cerca il testo scritto oppure, se indicato, i titoli di un attore. */
+async function cercaTutto(attore = null) {
+  gl.richiesta?.abort();
+  const controllo = gl.richiesta = new AbortController();
+  const attuale = () => controllo === gl.richiesta;
+  gl.attore = attore;
+  if (attore) campoCerca.value = '';
+  const testo = campoCerca.value.trim();
+  const cercate = semplice(testo);
+  const stato = $('#stato-cerca');
+  $('#risultati').replaceChildren();
+  $('#persone-cerca').replaceChildren(...(attore ? [el('p', { class: 'attivo' }, 'Con ', el('b', {}, attore.nome), ' su tutti i servizi',
+    el('button', { type: 'button', class: 'secondario', onclick: () => { cercaTutto(); campoCerca.focus(); } }, 'Togli attore'))] : []));
+  if (!attore && testo.length < 2) {
+    stato.textContent = 'Cerca su tutti i servizi: film, serie, attori, palinsesto Sky dei prossimi otto giorni, DAZN e altre dirette sportive.';
+    return;
+  }
+  stato.textContent = 'Cerco…';
+  let totale = 0;
+  const avvisi = [];
+  const sezione = (titolo, classe) => {
+    const nodo = el('section', { hidden: true }, el('h2', { class: 'gruppo' }, titolo), el('ul', { class: `locandine ${classe}` }));
+    $('#risultati').append(nodo);
+    return nodo;
+  };
+  const semplici = (titolo, carica) => {
+    const nodo = sezione(titolo, 'larghe');
+    return carica(cercate).then((voci) => {
+      if (!attuale()) return;
+      if (voci.avviso) avvisi.push(voci.avviso);
+      totale += voci.length;
+      nodo.hidden = !voci.length;
+      $('ul', nodo).append(...voci.slice(0, MASSIMO).map((v) => v()));
+      if (voci.length > MASSIMO) nodo.append(el('p', { class: 'nota resto' }, `Mostro i primi ${MASSIMO} di ${voci.length}: aggiungi una parola per restringere.`));
+    }).catch((e) => { if (attuale()) avvisi.push(`${titolo}: ${e.message}`); });
+  };
+  const film = sezione('Film e serie TV', '');
+  let esclusi = 0;
+  const caricaFilm = async (pagina) => {
+    const q = new URLSearchParams(attore ? { attore: attore.id } : { testo, pagina });
+    try {
+      const d = await chiedi(`/api/cerca?${q}`, controllo.signal);
+      if (!attuale()) return;
+      const presenti = new Set($$('li', film).map((n) => n.dataset.id));
+      const nuovi = d.titoli.map((t) => ({ ...t, etichetta: t.tipo === 'movie' ? 'Film' : 'Serie TV' })).filter((t) => !presenti.has(`${t.tipo}${t.id}`));
+      totale += nuovi.length;
+      esclusi += d.esclusi;
+      $('ul', film).append(...nuovi.map((t) => { const n = locandina(t); n.dataset.id = `${t.tipo}${t.id}`; return n; }));
+      $('.altri', film)?.remove();
+      if (d.altre) {
+        film.append(el('button', { type: 'button', class: 'secondario altri', onclick: async (ev) => {
+          ev.target.disabled = true;
+          ev.target.textContent = 'Carico…';
+          await caricaFilm(d.pagina + 1);
+          if (attuale()) riepilogo();
+        } }, 'Cerca altri film e serie'));
+      }
+      film.hidden = !$('li', film) && !d.altre;
+    } catch (e) {
+      if (e.name === 'AbortError' || !attuale()) return;
+      $('.altri', film)?.remove();
+      if (e.codice === 'chiave') {
+        film.hidden = false;
+        film.append(istruzioniChiave(e.message, () => cercaTutto(attore)));
+      } else avvisi.push(`Film e serie TV: ${e.message}`);
+    }
+  };
+  const riepilogo = () => {
+    stato.textContent = [totale ? `${totale} ${totale === 1 ? 'risultato' : 'risultati'} per “${attore?.nome ?? testo}”.` : `Nessun risultato per “${attore?.nome ?? testo}” sui servizi dell’app.`,
+      esclusi > 0 && (esclusi === 1 ? 'Un altro titolo non è sui servizi dell’app.' : `Altri ${esclusi} titoli non sono sui servizi dell’app.`), ...avvisi].filter(Boolean).join(' ');
+  };
+  const persone = async () => {
+    const trovati = await chiedi(`/api/persone?${new URLSearchParams({ nome: testo })}`, controllo.signal).catch(() => []);
+    if (attuale()) $('#persone-cerca').replaceChildren(...trovati.map(persona));
+  };
+  await Promise.all(attore ? [caricaFilm(1)] : [caricaFilm(1), persone(),
+    ...(cercate.length ? [semplici('In TV su Sky', cercaSky), semplici('Dirette sportive', cercaDirette), semplici('Sport on demand', cercaSport)] : [])]);
+  if (attuale()) riepilogo();
+}
+let attesaCerca;
+$('#filtri-cerca').addEventListener('input', () => { clearTimeout(attesaCerca); attesaCerca = setTimeout(() => cercaTutto(), 500); });
+$('#filtri-cerca').addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(attesaCerca); cercaTutto(); });
+
 // --- Navigazione ---
 function vai() {
   const voci = $$('.testata nav a');
@@ -579,11 +765,16 @@ function vai() {
   scelta.scrollIntoView({ block: 'nearest', inline: 'center' });
   $('#vista-sky').hidden = vista !== 'sky';
   $('#vista-dazn').hidden = vista !== 'dazn';
-  $('#vista-catalogo').hidden = vista === 'sky' || vista === 'dazn';
-  document.title = `${$('img', scelta).alt}${ondemand ? ' on demand' : ''} · Guida TV`;
+  $('#vista-cerca').hidden = vista !== 'cerca';
+  $('#vista-catalogo').hidden = ['sky', 'dazn', 'cerca'].includes(vista);
+  document.title = `${$('img', scelta)?.alt ?? 'Cerca'}${ondemand ? ' on demand' : ''} · Guida TV`;
   scrollTo(0, 0);
   if (vista === 'sky') { if (epg.dati) disegnaEpg(true); else caricaEpg(); } else if (vista === 'dazn') {
     if (dz.eventi && Date.now() - dz.caricato < 5 * MIN) disegnaDazn(); else caricaDazn();
+  } else if (vista === 'cerca') {
+    if (!gl.richiesta) cercaTutto();
+    // Sul TV il campo si apre con OK, altrimenti comparirebbe subito la tastiera.
+    if (!$('#elenco-tv')) campoCerca.focus();
   } else {
     const servizio = ondemand ? 'sky' : vista;
     if (cat.servizio !== servizio) filtri.reset();

@@ -101,17 +101,13 @@ test('Apple TV: solo abbonamento, senza noleggio e canali', () => {
 
 test('Piattaforme di un titolo: piani uniti, servizi noti per primi, noleggio a parte', () => {
   const p = (...nomi) => nomi.map((provider_name) => ({ provider_name, logo_path: '/a.png' }));
-  const r = piattaforme({ flatrate: p('Disney Plus', 'Netflix', 'Netflix Standard with Ads', 'HBO Max Amazon Channel'), rent: p('Apple TV Store') });
-  assert.deepEqual(r.servizi.map((s) => s.nome), ['Netflix', 'Disney Plus']);
-  assert.equal(r.noleggio, true);
-  assert.deepEqual(piattaforme({ flatrate: p('MGM Plus Amazon Channel') }).servizi.map((s) => s.nome), ['MGM Plus Amazon Channel']);
-  assert.deepEqual(piattaforme(), { servizi: [], noleggio: false });
-});
-
-test('Now e Sky Go compaiono una volta sola, come Sky', () => {
-  const r = piattaforme({ flatrate: [{ provider_name: 'Now TV', logo_path: '/n.png' }, { provider_name: 'Sky Go', logo_path: '/s.png' }] });
-  assert.deepEqual(r.servizi.map((s) => s.nome), ['Sky']);
-  assert.ok(!r.servizi[0].logo.endsWith('/n.png'));
+  const nomi = (...n) => piattaforme({ flatrate: p(...n) }).map((s) => s.nome);
+  assert.deepEqual(nomi('Disney Plus', 'TIMvision', 'Netflix', 'Netflix Standard with Ads', 'HBO Max Amazon Channel'), ['Netflix']);
+  assert.deepEqual(nomi('HBO Max Amazon Channel', 'TIMvision'), ['HBO Max']);
+  assert.deepEqual(nomi('MGM Plus Amazon Channel', 'TIMvision'), []);
+  assert.deepEqual(nomi('Now TV', 'Sky Go'), ['Sky']);
+  assert.deepEqual(piattaforme({ rent: p('Apple TV Store') }), []);
+  assert.deepEqual(piattaforme(), []);
 });
 
 test('Solo titoli in italiano: tradotti o prodotti in Italia', () => {

@@ -46,6 +46,7 @@ In alternativa, con `npm start` attivo sul Mac, il browser del TV può aprire l'
 - **DAZN**: calendario pubblico dell'app DAZN, anch'esso non documentato. Alcuni eventi richiedono pass specifici.
 - **Attori**: per le serie TV si parte dalla filmografia TMDB, esclusi talk show e notiziari.
 - **Sport on demand Sky**: Sky non pubblica un elenco completo. L'app unisce le produzioni che sport.sky.it indica come disponibili on demand (`sportsky.js`, da aggiornare a mano) e i titoli delle pagine pubbliche di nowtv.it. Mancano repliche e sintesi delle partite.
+- **Cerca** (dopo DAZN): film, serie, attori, palinsesto Sky e DAZN dei prossimi otto giorni, dirette e sport on demand. Sulla miniatura ci sono i simboli dei servizi; quelli che non sono nell'app non compaiono.
 - **Sport su Netflix, Prime Video e Discovery+**: documentari e serie da TMDB, scelti per parola chiave. Le dirette sono in `eventi.js`: la WWE ha orari fissi, gli altri eventi si aggiungono a mano. Mancano l'NBA su Prime Video ed Eurosport, che non hanno un calendario leggibile.
 - **Solo titoli in italiano**: restano le produzioni italiane e i titoli con trama o titolo italiano su TMDB. TMDB non dice se c'è l'audio italiano.
 - **Cataloghi**: TMDB con disponibilità JustWatch, solo titoli inclusi nell'abbonamento. TMDB mostra al massimo 10.000 titoli per ricerca: per andare oltre usa genere e periodo.

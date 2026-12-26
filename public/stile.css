@@ -34,6 +34,9 @@ h1, h2, h3, p { margin: 0; }
 .testata [href="#discovery"] { --h: .95; }
 .testata [href="#discovery"] img { filter: grayscale(1) brightness(1.4); }
 .testata [href="#dazn"] { --h: 1.25; }
+.testata .voce-cerca { margin-left: 28px; font-size: 1.0625rem; letter-spacing: 0; }
+.voce-cerca svg { width: 1.3em; height: 1.3em; margin-right: .4em; }
+.testata a:hover, .testata a:focus-visible { color: var(--testo); }
 .testata a[aria-current] { color: var(--testo); border-color: var(--luce); }
 
 .barra { display: flex; flex-wrap: wrap; gap: 10px; padding: 6px 20px; align-items: center; }
@@ -126,8 +129,12 @@ progress::-moz-progress-bar { background: var(--luce); }
 .locandine small { color: var(--tenue); font-size: .875rem; }
 .locandine.larghe { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
 .larghe .locandina { aspect-ratio: 4/3; }
-.dove { display: flex; flex-wrap: wrap; align-items: center; margin: 8px 0 4px; font-size: .8125rem; font-weight: 600; line-height: 1.25; color: var(--luce); }
-.dove img { width: 28px; height: 28px; margin: 0 5px 4px 0; border-radius: 6px; }
+.dove { display: block; margin: 8px 0 0; font-size: .8125rem; font-weight: 600; line-height: 1.25; color: var(--luce); }
+.dove + b { margin-top: 3px; }
+.miniatura { display: block; position: relative; }
+.miniatura .chi { position: absolute; left: 6px; right: 0; bottom: 6px; display: flex; flex-wrap: wrap-reverse; }
+.chi img { width: 32px; height: 32px; margin: 5px 5px 0 0; border-radius: 7px; box-shadow: 0 0 0 1px rgba(255,255,255,.35), 0 2px 8px rgba(0,0,0,.6); }
+.chi .dazn { background: #000; padding: 3px; }
 .dove.assente { color: var(--tenue); font-weight: 400; }
 #altri { display: block; margin: 16px auto; }
 
@@ -156,7 +163,20 @@ fieldset label { display: flex; gap: 10px; align-items: center; min-height: 40px
 input[type=checkbox] { accent-color: var(--luce); width: 18px; height: 18px; flex: none; }
 
 .messaggio input { font: inherit; font-size: 1rem; min-height: 44px; padding: 8px 14px; margin: 0 8px 8px 0; width: min(100%, 340px); border-radius: 10px; border: 1px solid var(--linea); background: var(--piano); color: var(--testo); }
+#filtri-cerca input { flex: 1 1 100%; max-width: 620px; min-height: 52px; font-size: 1.0625rem; }
+#stato-cerca { padding: 6px 20px; }
+#risultati .altri, #risultati .resto { margin: 14px 20px 0; }
+.orari { list-style: none; margin: 14px 0; padding: 0; }
+.orari li { padding: 8px 0; border-bottom: 1px solid var(--linea); }
+
 @media (max-width: 640px) {
+  /* I loghi scorrono, Cerca resta sempre visibile a destra. */
+  .testata .voce-cerca { position: sticky; right: 0; margin-left: 10px; padding-left: 14px; background: var(--fondo); box-shadow: -10px 0 10px var(--fondo); }
+  .chi img { width: 28px; height: 28px; margin: 4px 4px 0 0; }
+  .voce-cerca span { display: none; }
+  .voce-cerca svg { width: 26px; height: 26px; margin: 0 2px; }
+  #stato-cerca { padding-inline: 14px; }
+  #risultati .altri, #risultati .resto { margin-inline: 14px; }
   :root { --logo: 21px; --col: 76px; --min: 3.6px; }
   .marchio { padding: 6px; justify-content: center; }
   .marchio img + span { display: none; }

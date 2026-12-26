@@ -21,6 +21,7 @@
       <a href="#paramount"><img src="https://image.tmdb.org/t/p/w500/fi83B1oztoS47xxcemFdPMhIzK.png" alt="Paramount+" width="433" height="100"></a>
       <a href="#discovery"><img src="https://image.tmdb.org/t/p/w500/bFC5XsARrCaYV9gNPwpqMEydBJ5.png" alt="Discovery+" width="593" height="100"></a>
       <a href="#dazn"><img src="https://image.tmdb.org/t/p/w500/uVtnYQgOoNZePh5Jm4f7mXNG1uH.png" alt="DAZN" width="100" height="100"></a>
+      <a href="#cerca" class="voce-cerca" aria-label="Cerca ovunque"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg><span>Cerca</span></a>
     </nav>
   </header>
 
@@ -62,6 +63,15 @@
         <select name="competizione" aria-label="Competizione"></select>
       </form>
       <div id="dazn"></div>
+    </section>
+
+    <section id="vista-cerca" aria-label="Cerca ovunque" hidden>
+      <form class="barra" id="filtri-cerca" role="search" autocomplete="off">
+        <input type="search" name="testo" placeholder="Film, serie, attore, sport, squadra…" aria-label="Cerca ovunque" autocomplete="off">
+      </form>
+      <div id="persone-cerca" class="persone" aria-live="polite"></div>
+      <p id="stato-cerca" class="nota" role="status"></p>
+      <div id="risultati"></div>
     </section>
 
     <section id="vista-catalogo" aria-label="Catalogo" hidden>

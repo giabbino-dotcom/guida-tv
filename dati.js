@@ -220,9 +220,8 @@ async function catalogo(q) {
     const titoli = await Promise.all(d.results.filter(inItaliano).map(async (t) => ({
       ...normalizzaTitolo(t, tipo), dove: piattaforme(await offerte(tipo, t.id)),
     })));
-    const peso = (t) => (t.dove.servizi.length ? 2 : Number(t.dove.noleggio));
     return {
-      titoli: titoli.sort((x, y) => peso(y) - peso(x)),
+      titoli: titoli.sort((x, y) => (y.dove.length > 0) - (x.dove.length > 0)),
       totale: null, pagina, altre: pagina < Math.min(d.total_pages, 500),
     };
   }
@@ -264,6 +263,51 @@ async function catalogo(q) {
     if (!altre || titoli.length >= 20 || ultima - pagina >= 4) break;
   }
   return { titoli: titoli.map((t) => normalizzaTitolo(t, tipo)), totale: null, pagina: ultima, altre };
+}
+
+/** Film e serie con un titolo o un attore, su tutti i servizi dell'app insieme. */
+async function cercaOvunque(q) {
+  const attore = /^\d+$/.test(q.get('attore') ?? '') ? q.get('attore') : null;
+  const testo = (q.get('testo') ?? '').trim().slice(0, 100);
+  const prima = Math.min(500, Math.max(1, Number.parseInt(q.get('pagina') ?? '1', 10) || 1));
+  if (!attore && !testo) return { titoli: [], esclusi: 0, pagina: 1, altre: false };
+  const titoli = [];
+  let esclusi = 0;
+  const aggiungi = async (trovati) => {
+    // Poche richieste alla volta, per rispettare i limiti di TMDB.
+    for (let i = 0; i < trovati.length; i += 20) {
+      for (const t of await Promise.all(trovati.slice(i, i + 20).map(async (x) => ({ ...x, dove: piattaforme(await offerte(x.tipo, x.id)) })))) {
+        if (t.dove.length) titoli.push(t); else esclusi++;
+      }
+    }
+  };
+  if (attore) {
+    const ids = async (tipo) => (await Promise.all(Object.keys(SERVIZI).map((s) => fornitori(tipo, s).catch((e) => {
+      if (e.codice === 'servizio') return [];
+      throw e;
+    })))).flat();
+    const film = [];
+    for (let pagina = 1; pagina <= 5; pagina++) {
+      const d = await tmdb('/discover/movie', { watch_region: 'IT', with_watch_providers: (await ids('movie')).join('|'), with_cast: attore, sort_by: 'popularity.desc', page: String(pagina) });
+      film.push(...d.results.filter(inItaliano).map((t) => ({ ...normalizzaTitolo(t, 'movie'), peso: t.popularity })));
+      if (pagina >= d.total_pages) break;
+    }
+    const serie = (await serieConAttore(attore, await ids('tv'), { ordine: 'popolari' })).map((t) => ({ ...normalizzaTitolo(t, 'tv'), peso: t.popularity }));
+    await aggiungi([...film, ...serie].sort((a, b) => b.peso - a.peso).map(({ peso, ...t }) => t));
+    return { titoli, esclusi: 0, pagina: 1, altre: false };
+  }
+  for (let pagina = prima; ; pagina++) {
+    const [film, serie] = await Promise.all(['movie', 'tv'].map(async (tipo) => {
+      const d = await tmdb(`/search/${tipo}`, { query: testo, page: String(pagina) }, ORA);
+      return { pagine: d.total_pages, titoli: d.results.filter(inItaliano).map((t) => normalizzaTitolo(t, tipo)) };
+    }));
+    // Film e serie alternati: così i più pertinenti di entrambi restano in alto.
+    const misti = [];
+    for (let i = 0; i < Math.max(film.titoli.length, serie.titoli.length); i++) misti.push(film.titoli[i], serie.titoli[i]);
+    await aggiungi(misti.filter(Boolean));
+    const altre = pagina < Math.min(500, Math.max(film.pagine, serie.pagine));
+    if (!altre || titoli.length >= 10 || pagina - prima >= 2) return { titoli, esclusi, pagina, altre };
+  }
 }
 
 /** Documentari, serie e programmi sportivi di un servizio, dal più recente. */
@@ -314,8 +358,7 @@ async function scheda(tipo, id) {
     durata: d.runtime || null,
     stagioni: d.number_of_seasons ?? null,
     cast: (d.credits?.cast ?? []).slice(0, 6).map((c) => ({ id: c.id, nome: c.name })),
-    servizi: piattaforme(it).servizi.map((s) => s.nome),
-    dove: it.link ?? null,
+    servizi: piattaforme(it),
     trailer: trailer ? `https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}` : null,
   };
 }
@@ -335,6 +378,8 @@ export async function api(url) {
     if (!PERCORSO_NOW.test(q.get('percorso') ?? '')) throw new Errore(400, 'parametro', 'Titolo non valido.');
     return schedaNow(q.get('percorso'));
   }
+  if (p === '/api/dirette') return { eventi: eventiSportivi() };
+  if (p === '/api/cerca') return cercaOvunque(q);
   if (p === '/api/persone') return persone((q.get('nome') ?? '').trim().slice(0, 100));
   if (p === '/api/catalogo') return catalogo(q);
   if (p === '/api/generi') {
