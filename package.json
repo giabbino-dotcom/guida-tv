@@ -15,7 +15,9 @@
     "tv:pacchetto": "node tv/crea.js --pacchetto"
   },
   "devDependencies": {
-    "@webos-tools/cli": "^3.2.6",
+    "@webos-tools/cli": "^3.2.6"
+  },
+  "dependencies": {
     "esbuild": "^0.28.2"
   }
 }
