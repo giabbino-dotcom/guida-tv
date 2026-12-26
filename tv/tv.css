@@ -1,7 +1,7 @@
 @import "../public/stile.css";
 
 /* Lettura a tre metri. Niente gap nei flex, aspect-ratio, min() o dvh: mancano su webOS 5 e 6. */
-:root { font-size: 27px; --col: 300px; --riga: 108px; --min: 9px; }
+:root { font-size: 27px; --logo: 40px; --col: 300px; --riga: 108px; --min: 9px; }
 body { min-height: 100vh; }
 :focus { outline: 5px solid var(--luce); outline-offset: 3px; }
 .nota { font-size: 22px; }
@@ -18,7 +18,7 @@ body { min-height: 100vh; }
 .scelte { padding: 6px; border-radius: 14px; overflow: visible; }
 .scelte button, .scelte a { padding: 10px 20px; border-radius: 10px; }
 input[type=search], select, .secondario { min-height: 64px; padding: 10px 20px; border-radius: 14px; }
-input[type=search] { flex: 0 1 380px; max-width: 380px; }
+input[type=search] { flex: 0 1 460px; max-width: 460px; }
 footer.nota { padding: 24px 60px 40px; }
 .messaggio { padding: 50px 60px; }
 

@@ -23,9 +23,11 @@ if (process.argv.includes('--pacchetto')) {
     const html = await readFile(join(qui, '../public/index.html'), 'utf8');
     await writeFile(join(lavoro, 'index.html'), html
       .replace(/\s*<link rel="icon"[^>]*>/, '')
+      .replace('"/icona.svg"', '"icona.svg"').replace('"/now.png"', '"now.png"')
       .replace('href="/stile.css"', 'href="stile.css"')
       .replace('<script type="module" src="/app.js"></script>', '<script src="chiave.js"></script>\n  <script defer src="app.js"></script>')
       .replace(/(<meta name="viewport" content=")[^"]*/, '$1width=1920'));
+    for (const f of ['icona.svg', 'now.png']) await cp(join(qui, '../public', f), join(lavoro, f));
     await writeFile(join(lavoro, 'chiave.js'), `window.CHIAVE_TMDB = ${JSON.stringify(chiave)};\n`);
     execFileSync('npx', ['ares-package', '--no-minify', lavoro, '-o', process.env.USCITA || qui], { stdio: 'inherit' });
     if (process.env.COPIA) await cp(lavoro, process.env.COPIA, { recursive: true });

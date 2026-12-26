@@ -353,10 +353,9 @@ function nuovoCatalogo() {
   Object.assign(cat, { pagina: 0, altre: true, occupato: false });
   segna($('#tipi'), cat.tipo);
   const cerca = Boolean(filtri.cerca.value.trim());
-  mostraAttore();
+  if (!cerca) mostraAttore();
   const sport = cat.tipo === 'sport';
   for (const s of $$('select', filtri)) { s.disabled = cerca; s.hidden = sport; }
-  filtri.attore.hidden = sport;
   $('#persone').hidden = sport;
   $('#titoli').classList.toggle('larghe', sport);
   $('#titoli').replaceChildren();
@@ -423,7 +422,7 @@ async function altriTitoli() {
     $('#altri').hidden = !d.altre;
     if (!d.altre && !$('#titoli').children.length) {
       $('#stato-catalogo').replaceChildren(messaggio('Nessun titolo trovato', cerca
-        ? 'Questo titolo non risulta nel catalogo in abbonamento. Prova anche tra film e serie TV.'
+        ? 'Nessun titolo con questo nome in abbonamento. Prova anche tra film e serie TV; se cerchi un attore, sceglilo qui sopra.'
         : cat.attore ? `Nessun titolo con ${cat.attore.nome} con questi filtri. Prova tra film e serie TV o su un altro servizio.` : 'Prova ad allargare i filtri.'));
     }
   } catch (e) {
@@ -460,37 +459,26 @@ function istruzioniChiave(motivo) {
 // Ricerca per attore: si sceglie la persona, che resta attiva anche cambiando servizio.
 function mostraAttore() {
   $('#persone').replaceChildren(...(cat.attore ? [el('p', { class: 'attivo' }, 'Con ', el('b', {}, cat.attore.nome),
-    el('button', { type: 'button', class: 'secondario', onclick: () => { cat.attore = null; nuovoCatalogo(); filtri.attore.focus(); } }, 'Togli attore'))] : []));
+    el('button', { type: 'button', class: 'secondario', onclick: () => { cat.attore = null; nuovoCatalogo(); filtri.cerca.focus(); } }, 'Togli attore'))] : []));
 }
 function scegliAttore(p) {
   cat.attore = { id: p.id, nome: p.nome };
-  filtri.attore.value = '';
   filtri.cerca.value = '';
   nuovoCatalogo();
 }
-let attesaAttore;
 let ricercaAttore;
+/** Mentre si cerca un titolo, propone anche gli attori con quel nome. */
 async function cercaAttore() {
   ricercaAttore?.abort();
   const controllo = ricercaAttore = new AbortController();
-  const nome = filtri.attore.value.trim();
-  if (nome.length < 2) { mostraAttore(); return; }
-  try {
-    const trovati = await chiedi(`/api/persone?${new URLSearchParams({ nome })}`, controllo.signal);
-    if (controllo !== ricercaAttore || filtri.attore.value.trim() !== nome) return;
-    $('#persone').replaceChildren(...(trovati.length ? trovati.map((p) => el('button', { type: 'button', class: 'persona', onclick: () => scegliAttore(p) },
-      figura(p.foto), el('span', {}, el('b', {}, p.nome), el('small', {}, p.noti.join(', '))))) : [el('p', { class: 'nota' }, 'Nessun attore trovato.')]));
-  } catch (e) {
-    if (e.name !== 'AbortError') $('#persone').replaceChildren(el('p', { class: 'nota' }, e.message));
-  }
+  const nome = filtri.cerca.value.trim();
+  if (cat.tipo === 'sport' || nome.length < 2) { mostraAttore(); return; }
+  let trovati = [];
+  try { trovati = await chiedi(`/api/persone?${new URLSearchParams({ nome })}`, controllo.signal); } catch { /* l'errore compare già nell'elenco dei titoli */ }
+  if (controllo !== ricercaAttore || filtri.cerca.value.trim() !== nome) return;
+  $('#persone').replaceChildren(...trovati.map((p) => el('button', { type: 'button', class: 'persona', onclick: () => scegliAttore(p) },
+    figura(p.foto), el('span', {}, el('b', {}, p.nome), el('small', {}, p.noti.length ? p.noti.join(', ') : 'Attore')))));
 }
-// Con due campi di testo il modulo non si invia da solo: Invio sceglie il primo attore trovato.
-filtri.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || e.target.type !== 'search') return;
-  e.preventDefault();
-  if (e.target === filtri.attore) $('.persona')?.click(); else filtri.requestSubmit();
-});
-filtri.attore.addEventListener('input', () => { clearTimeout(attesaAttore); attesaAttore = setTimeout(cercaAttore, 300); });
 
 function locandina(t) {
   return el('li', { 'data-id': t.id }, el('button', { type: 'button', onclick: () => apriTitolo(t) },
@@ -530,7 +518,7 @@ $('#tipi').addEventListener('click', (e) => {
   nuovoCatalogo();
 });
 let attesa;
-filtri.cerca.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(() => { if (filtri.cerca.value.trim()) cat.attore = null; nuovoCatalogo(); }, 350); });
+filtri.cerca.addEventListener('input', () => { clearTimeout(attesa); attesa = setTimeout(() => { if (filtri.cerca.value.trim()) cat.attore = null; nuovoCatalogo(); cercaAttore(); }, 350); });
 filtri.addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') nuovoCatalogo(); });
 filtri.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -558,7 +546,7 @@ function vai() {
   $('#vista-now').hidden = vista !== 'now';
   $('#vista-dazn').hidden = vista !== 'dazn';
   $('#vista-catalogo').hidden = vista === 'now' || vista === 'dazn';
-  document.title = `${scelta.textContent}${ondemand ? ' on demand' : ''} · Guida TV`;
+  document.title = `${$('img', scelta).alt}${ondemand ? ' on demand' : ''} · Guida TV`;
   scrollTo(0, 0);
   if (vista === 'now') { if (epg.dati) disegnaEpg(true); else caricaEpg(); } else if (vista === 'dazn') {
     if (dz.eventi && Date.now() - dz.caricato < 5 * MIN) disegnaDazn(); else caricaDazn();

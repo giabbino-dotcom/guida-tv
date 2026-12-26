@@ -39,7 +39,7 @@ const csp = "default-src 'self'; connect-src 'self' https://api.themoviedb.org h
 const html = await readFile(join(qui, '../public/index.html'), 'utf8');
 await writeFile(join(dist, 'index.html'), html
   .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${csp}">\n  <meta name="robots" content="noindex">\n  <meta name="referrer" content="no-referrer">`)
-  .replace('href="/icona.svg"', 'href="icona.svg"').replace('href="/stile.css"', 'href="stile.css"')
+  .replaceAll('"/icona.svg"', '"icona.svg"').replace('"/now.png"', '"now.png"').replace('href="/stile.css"', 'href="stile.css"')
   .replace('<script type="module" src="/app.js"></script>', `<link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icona180.png">
   <meta name="apple-mobile-web-app-title" content="Guida TV">
@@ -49,5 +49,5 @@ await writeFile(join(dist, 'manifest.webmanifest'), JSON.stringify({
   background_color: '#0e1716', theme_color: '#0e1716',
   icons: [180, 512].map((n) => ({ src: `icona${n}.png`, sizes: `${n}x${n}`, type: 'image/png' })),
 }));
-await cp(join(qui, '../public/icona.svg'), join(dist, 'icona.svg'));
+for (const f of ['icona.svg', 'now.png']) await cp(join(qui, '../public', f), join(dist, f));
 for (const n of [180, 512]) await cp(join(qui, `icona${n}.png`), join(dist, `icona${n}.png`));

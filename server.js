@@ -19,6 +19,7 @@ const STATICI = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/stile.css': ['stile.css', 'text/css; charset=utf-8'],
   '/icona.svg': ['icona.svg', 'image/svg+xml'],
+  '/now.png': ['now.png', 'image/png'],
   '/tv': ['index.html', 'text/html; charset=utf-8'],
   '/tv/app.js': ['../tv/dist/app.js', 'text/javascript; charset=utf-8'],
   '/tv/stile.css': ['../tv/dist/stile.css', 'text/css; charset=utf-8'],
