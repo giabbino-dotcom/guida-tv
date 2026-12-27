@@ -328,7 +328,7 @@ setInterval(() => {
 // --- Cataloghi ---
 const cat = { servizio: null, tipo: 'movie', pagina: 0, altre: false, occupato: false, richiesta: null, generi: {}, attore: null };
 const filtri = $('#filtri');
-const CON_SPORT = ['sky', 'netflix', 'prime', 'discovery'];
+const CON_SPORT = ['sky', 'netflix', 'prime', 'disney'];
 const nomeDi = (servizio) => $(`.testata [href="#${servizio}"] img`).alt;
 const nomeServizio = () => nomeDi(cat.servizio);
 
@@ -514,7 +514,7 @@ const persona = (p) => el('button', { type: 'button', class: 'persona', onclick:
 const LOGHI = {
   sky: '1Yvl9eP3pmktqChitnFhHJHcBtX', netflix: 'rK1KljqmbvO9HQa1PBFLILWah72', prime: 'gMZdpavHmxFNnLpMHwVxfqeux2g',
   apple: 'v9SnyvYt0U3KGgBH3Sbh3z4yODe', hbo: 'skypuy7SXuugIQeYg0IglmzoKaS', paramount: 'pkx3klJlwW5JdtaulvDx6hDNtch',
-  discovery: '52htht83nlt2aAobIug88TeiWvO', dazn: 'uVtnYQgOoNZePh5Jm4f7mXNG1uH',
+  disney: '5eZ872CghnHFLB1j8grszbrx0dx', dazn: 'uVtnYQgOoNZePh5Jm4f7mXNG1uH',
 };
 function miniatura(immagine, servizi, vuota) {
   return el('span', { class: 'miniatura' },
@@ -523,7 +523,7 @@ function miniatura(immagine, servizi, vuota) {
 }
 const APRI = {
   sky: 'https://skygo.sky.it/', netflix: 'https://www.netflix.com/', prime: 'https://www.primevideo.com/', apple: 'https://tv.apple.com/it',
-  hbo: 'https://www.hbomax.com/it/it', paramount: 'https://www.paramountplus.com/it/', discovery: 'https://www.discoveryplus.com/it/',
+  hbo: 'https://www.hbomax.com/it/it', paramount: 'https://www.paramountplus.com/it/', disney: 'https://www.disneyplus.com/it-it',
 };
 const apriServizio = (servizio, i = 0) => esterno(APRI[servizio], `Apri ${servizio === 'sky' ? 'Sky Go' : nomeDi(servizio)}`, i === 0 && 'principale');
 
@@ -779,8 +779,6 @@ function vai() {
   } else {
     const servizio = ondemand ? 'sky' : vista;
     if (cat.servizio !== servizio) filtri.reset();
-    // TMDB elenca Discovery+ in Italia solo per le serie TV.
-    if (cat.servizio !== servizio && servizio === 'discovery') cat.tipo = 'tv';
     cat.servizio = servizio;
     $('#tipi [data-v=sport]').hidden = !CON_SPORT.includes(servizio);
     if (!CON_SPORT.includes(servizio) && cat.tipo === 'sport') cat.tipo = 'movie';

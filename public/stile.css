@@ -31,8 +31,7 @@ h1, h2, h3, p { margin: 0; }
 .testata [href="#apple"] { --h: 1.1; }
 .testata [href="#hbo"] { --h: .8; }
 .testata [href="#paramount"] { --h: 1.15; }
-.testata [href="#discovery"] { --h: .95; }
-.testata [href="#discovery"] img { filter: grayscale(1) brightness(1.4); }
+.testata [href="#disney"] { --h: 1.45; }
 .testata [href="#dazn"] { --h: 1.25; }
 .testata .voce-cerca { margin-left: 28px; font-size: 1.0625rem; letter-spacing: 0; }
 .voce-cerca svg { width: 1.3em; height: 1.3em; margin-right: .4em; }

@@ -378,7 +378,7 @@ export async function api(url) {
     if (!giornoValido(q.get('giorno'))) throw new Errore(400, 'parametro', 'Data non valida.');
     return dazn(q.get('giorno'));
   }
-  if (p === '/api/sport') return sport(scelta(q.get('servizio'), ['sky', 'netflix', 'prime', 'discovery'], 'servizio'));
+  if (p === '/api/sport') return sport(scelta(q.get('servizio'), ['sky', 'netflix', 'prime', 'disney'], 'servizio'));
   if (p === '/api/sport-scheda') {
     if (!PERCORSO_NOW.test(q.get('percorso') ?? '')) throw new Errore(400, 'parametro', 'Titolo non valido.');
     return schedaNow(q.get('percorso'));

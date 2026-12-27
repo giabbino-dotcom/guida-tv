@@ -132,7 +132,7 @@ export const SERVIZI = {
   apple: { nome: 'Apple TV', voci: ['apple tv', 'apple tv plus'] },
   hbo: { nome: 'HBO Max', voci: ['hbo max', 'max'] },
   paramount: { nome: 'Paramount+', voci: ['paramount plus'] },
-  discovery: { nome: 'Discovery+', voci: ['discovery plus'] },
+  disney: { nome: 'Disney+', voci: ['disney plus'] },
 };
 
 /** "Paramount+ Basic with Ads" -> "paramount plus": i piani dello stesso servizio contano insieme. */

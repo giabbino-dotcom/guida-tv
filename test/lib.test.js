@@ -64,12 +64,12 @@ test('sport: mostra la competizione, non i numeri interni', () => {
   assert.equal(sport('GP: Gara', '/sport/motori/gp/x').sottotitolo, null);
 });
 
-test('fornitori: HBO Max, Paramount+ e Discovery+ con i loro piani', () => {
-  const nomi = ['HBO Max', 'HBO Max Amazon Channel', 'Paramount Plus', 'Paramount+ Basic with Ads', 'Paramount+ Amazon Channel', 'Discovery+', 'Discovery Plus', 'Discovery+ Amazon Channel'];
+test('fornitori: HBO Max, Paramount+ e Disney+ con i loro piani', () => {
+  const nomi = ['HBO Max', 'HBO Max Amazon Channel', 'Paramount Plus', 'Paramount+ Basic with Ads', 'Paramount+ Amazon Channel', 'Disney+', 'Disney Plus', 'Discovery+ Amazon Channel'];
   const l = nomi.map((provider_name, provider_id) => ({ provider_id, provider_name }));
   assert.deepEqual(idFornitori(l, 'hbo'), [0]);
   assert.deepEqual(idFornitori(l, 'paramount'), [2, 3]);
-  assert.deepEqual(idFornitori(l, 'discovery'), [5, 6]);
+  assert.deepEqual(idFornitori(l, 'disney'), [5, 6]);
 });
 
 test('DAZN: stati, canali sempre in onda ed eventi senza fine', () => {
@@ -102,7 +102,7 @@ test('Apple TV: solo abbonamento, senza noleggio e canali', () => {
 test('Piattaforme di un titolo: piani uniti, servizi noti per primi, noleggio a parte', () => {
   const p = (...nomi) => nomi.map((provider_name) => ({ provider_name, logo_path: '/a.png' }));
   const nomi = (...n) => piattaforme({ flatrate: p(...n) }).map((s) => s.nome);
-  assert.deepEqual(nomi('Disney Plus', 'TIMvision', 'Netflix', 'Netflix Standard with Ads', 'HBO Max Amazon Channel'), ['Netflix']);
+  assert.deepEqual(nomi('Discovery+', 'Disney Plus', 'TIMvision', 'Netflix', 'Netflix Standard with Ads', 'HBO Max Amazon Channel'), ['Disney+', 'Netflix']);
   assert.deepEqual(nomi('HBO Max Amazon Channel', 'TIMvision'), ['HBO Max']);
   assert.deepEqual(nomi('MGM Plus Amazon Channel', 'TIMvision'), []);
   assert.deepEqual(nomi('Now TV', 'Sky Go'), ['Sky']);
